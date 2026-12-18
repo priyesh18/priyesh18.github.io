@@ -53,14 +53,15 @@
   .mute.inline { position: static; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pad {
-    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%;
+    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: var(--pad); height: var(--pad); border-radius: 50%;
+    --pad: clamp(112px, 30vh, 160px); /* big thumb targets that grow with the screen */
     border: 3px solid rgba(255,255,255,.75); background: rgba(30,20,60,.35); color: #fff; font-weight: 800;
     display: grid; place-items: center; text-align: center; line-height: 1.1; touch-action: none; padding: 6px;
   }
   .pad:active, .pad.on { background: rgba(255,255,255,.3); }
-  #jump { left: max(18px, env(safe-area-inset-left)); font-size: 15px; }
-  #power { right: max(18px, env(safe-area-inset-right)); font-size: 11px; }
-  #power .icon { font-size: 34px; display: block; }
+  #jump { left: max(18px, env(safe-area-inset-left)); font-size: 19px; }
+  #power { right: max(18px, env(safe-area-inset-right)); font-size: 13px; }
+  #power .icon { font-size: 44px; display: block; }
   #power:disabled { opacity: .4; }
   #power.ready { border-color: var(--accent); box-shadow: 0 0 18px var(--accent); }
   #power.ready .icon { animation: bob .6s ease-in-out infinite alternate; }

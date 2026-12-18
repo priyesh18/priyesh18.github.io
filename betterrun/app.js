@@ -149,7 +149,7 @@ function frame(now) {
     jumpTap = fireTap = false; // a tap shorter than one tick still counts once
     if (online) placeRemotes(w, me, online.bufs, now);
     step(w, inputsFor(w, input));
-    if (online && w.t >= 0 && ++steps % 4 === 0 && w.runners[me].done == null) online.sock.send(posMsg(w, me)); // 15 a second
+    if (online && w.t >= 0 && ++steps % 3 === 0 && w.runners[me].done == null) online.sock.send(posMsg(w, me)); // 20 a second, like the bots
     acc -= DT;
   }
   if (online) placeRemotes(w, me, online.bufs, now);
@@ -405,6 +405,15 @@ muteLabel();
 const musicLabel = () => { for (const id of ["music", "musicMenu"]) { $(id).classList.toggle("off", !isMusicOn()); $(id).setAttribute("aria-label", isMusicOn() ? "Turn music off" : "Turn music on"); $(id).setAttribute("aria-pressed", isMusicOn()); } };
 for (const id of ["music", "musicMenu"]) $(id).onclick = () => { setMusicOn(!isMusicOn()); musicLabel(); };
 musicLabel();
+
+// Phones race fullscreen in landscape: otherwise Android Chrome keeps its status bar as a black strip over the
+// top of the track. Browsers only allow this from a tap, so it rides on the buttons that start or join a race.
+const fullscreen = () => {
+  if (document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+};
+for (const id of ["play", "quick", "host", "startRace", "again"]) $(id).addEventListener("click", fullscreen);
+$("joinForm").addEventListener("submit", fullscreen);
 
 $("play").onclick = startSolo;
 $("quick").onclick = quickPlay;
