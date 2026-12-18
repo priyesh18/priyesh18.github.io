@@ -202,7 +202,7 @@ function control(w, r, inp) {
   const k = r.stun ? 2 : r.ground ? (r.slow ? 2.5 : 10) : 3;
   r.vx += (target - r.vx) * Math.min(1, k * DT);
 
-  spill(w, r, false);
+  if (!r.remote) spill(w, r, false); // a remote cat's puddles come from step(), once
 }
 
 function move(w, r) {
@@ -351,19 +351,39 @@ export function botInput(w, i) {
   if (!r.held) m.fireAt = null;
   else if (m.fireAt == null) m.fireAt = w.t + 0.6 + rand(w) * 2.4;
   const fire = !!r.held && w.t >= m.fireAt;
-  if (r.laser > 0) return { jump: Math.floor(w.t * 8) % 2 === 0, fire };
-  if (m.hold > 0) { m.hold -= DT; return { jump: m.hold > 0, fire }; } // let go for a frame so the next jump is a fresh press
+  const dodge = () => { // jump a rival's cucumber or puddle, half the time
+    let jump = false;
+    for (const e of w.ents) {
+      if ((e.kind !== "cucumber" && e.kind !== "milk") || e.owner === i || e.x < r.x || e.x - r.x > 60) continue;
+      if (!(e.id in (m.seen ??= {}))) m.seen[e.id] = rand(w) < 0.5;
+      if (m.seen[e.id] && Math.abs(e.y + e.h - (r.y + CAT_H)) < 8) jump = true;
+    }
+    return jump;
+  };
+  return { jump: jumpAhead(w, r, dodge), fire };
+}
 
-  if (!r.ground) return { jump: false, fire };
+// Jump at gaps and walls ahead, holding long enough for a full jump; mash on the laser. Bots use it, and so does
+// a phone guessing what another machine's cat is doing between its updates.
+function jumpAhead(w, r, also = () => false) {
+  const m = r.mem;
+  if (r.laser > 0) return Math.floor(w.t * 8) % 2 === 0;
+  if (m.hold > 0) { m.hold -= DT; return m.hold > 0; } // let go for a frame so the next jump is a fresh press
+  if (!r.ground) return false;
+  const ahead = autoJump(w, r), dodge = also(); // both always run: dodge() draws from the race's random numbers
+  if (ahead || dodge) m.hold = 0.3;
+  return ahead || dodge;
+}
 
-  let jump = autoJump(w, r);
-  for (const e of w.ents) {
-    if ((e.kind !== "cucumber" && e.kind !== "milk") || e.owner === i || e.x < r.x || e.x - r.x > 60) continue;
-    if (!(e.id in (m.seen ??= {}))) m.seen[e.id] = rand(w) < 0.5;
-    if (m.seen[e.id] && Math.abs(e.y + e.h - (r.y + CAT_H)) < 8) jump = true;
-  }
-  if (jump) m.hold = 0.3;
-  return { jump, fire };
+// One step of a cat that another machine runs, so it keeps moving between network updates. No events: the
+// owner's machine reports what really happened.
+export function coast(w, r) {
+  if (r.dead > 0 || r.done != null) return; // wait for an update to say where it came back
+  const events = w.events;
+  w.events = [];
+  control(w, r, { jump: jumpAhead(w, r) });
+  move(w, r);
+  w.events = events;
 }
 
 export const inputsFor = (w, playerInput) => w.runners.map((r) => (r.bot ? botInput(w, r.i) : playerInput));

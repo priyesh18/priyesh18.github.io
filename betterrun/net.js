@@ -1,11 +1,10 @@
 // The connection to the race server, smoothing for cats that other machines move, and the race messages
 // both ways. No DOM here, so test.mjs runs whole online races through it.
-import { use, applySnap, snap, BOX_RESPAWN } from "./sim.js";
+import { use, applySnap, snap, coast, BOX_RESPAWN, DT } from "./sim.js";
 
 const local = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname);
 // Locally: cd server && npm install && npm run dev (sudoku's race server uses 8787).
 export const RACE_URL = local ? `ws://${globalThis.location.hostname}:8788` : "wss://betterrun-race.safal-priyesh.workers.dev";
-export const DELAY = 100; // other cats are drawn this far in the past, so there are two snapshots to slide between
 
 export function openSocket(path, onMsg, onClose) {
   const ws = new WebSocket(RACE_URL + path);
@@ -18,51 +17,48 @@ export function openSocket(path, onMsg, onClose) {
   };
 }
 
-// buf: [[sentAt, snap], ...] oldest first, on the sender's race clock (ms). snap = [x, y, vx, vy, flags, lap].
-// Placing snapshots by when they were sent, not when they arrived, keeps network jitter off the screen.
-// buf.lag is how far behind the sender we play back: the smallest delay of the last second (the least-held-up
-// packet), so late or bunched packets don't move it, but a real change in the connection does, within a second.
+// Other cats: this phone runs them itself with the real physics (sim.js coast), and each network update only
+// corrects them, easing in. Updates come over TCP, which stalls for up to a second or more on phones, and
+// drawing cats straight from updates made them freeze and then snap.
+// bufs[i] holds one cat's newest update { t, s } (t: the sender's race time, ms), `gaps` (how long recent
+// updates took, ms, plus the clock difference), the predicted cat `ghost`, and `err`, the correction still
+// being eased in.
+const HOLD = 1500; // no word for this long: the cat really stopped or left, so stop guessing
+const EASE = Math.exp(-DT / 0.1); // corrections fade over ~100 ms
+
 export function feed(buf, s, now, t = now) {
-  buf.push([t, s]);
-  if (buf.length > 30) buf.shift();
   (buf.gaps ??= []).push(now - t);
   if (buf.gaps.length > 20) buf.gaps.shift();
-  buf.target = Math.min(...buf.gaps);
-  buf.lag ??= buf.target;
+  buf.last = { t, s };
+  buf.fresh = true;
 }
 
-// Where a remote cat was at sender time t: slide between the two snapshots around t, or keep it moving for a
-// moment if the next one is late (a dropped packet), then hold still.
-export function sample(buf, t) {
-  if (!buf.length) return null;
-  let k = buf.length - 1;
-  while (k > 0 && buf[k - 1][0] > t) k--;
-  const [t1, b] = buf[k];
-  if (k === 0 || t >= t1) {
-    const ahead = Math.min(Math.max(0, t - t1), 100) / 1000;
-    return [b[0] + b[2] * ahead, b[1] + b[3] * ahead, b[2], b[3], b[4], b[5]];
-  }
-  const [t0, a] = buf[k - 1], f = (t - t0) / (t1 - t0 || 1);
-  if (Math.abs(b[0] - a[0]) > 400) return f < 0.5 ? a : b; // a respawn or a swap: jump, don't slide through walls
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[2], b[3], b[4], b[5]];
-}
-
-// Ease buf.lag toward its target by at most 10% of the time passed, so playback speeds up or slows down a
-// little instead of jumping. Returns the sender time to draw at now.
-function playhead(buf, now) {
-  const dt = Math.max(0, now - (buf.playedAt ?? now));
-  buf.playedAt = now;
-  buf.lag += Math.max(-0.1 * dt, Math.min(0.1 * dt, buf.target - buf.lag));
-  return now - buf.lag - DELAY;
-}
-
-// Put every other cat where it was DELAY ms ago.
-export function placeRemotes(w, me, bufs, now) {
+// Once per sim step, before step(): move every other cat one step, taking in any new update.
+export function stepRemotes(w, me, bufs, now) {
   for (const r of w.runners) {
-    if (r.i === me) continue;
     const buf = bufs[r.i];
-    const s = buf?.length && sample(buf, playhead(buf, now));
-    if (s) { applySnap(r, s); r.px = r.x; r.py = r.y; }
+    if (r.i === me || !buf?.last) continue;
+    if (buf.ghost && now - buf.seenAt < HOLD && r.done == null) coast(w, buf.ghost); // home: its owner stops sending
+    buf.err ??= { x: 0, y: 0 };
+    buf.err.x *= EASE; buf.err.y *= EASE;
+    if (buf.fresh) {
+      buf.fresh = false;
+      buf.seenAt = now;
+      // The update is from a moment ago: replay it forward to now. The least-delayed recent update sets "now".
+      const g = { ...r, mem: {}, prev: { ...r.prev } };
+      applySnap(g, buf.last.s);
+      const age = now - Math.min(...buf.gaps) - buf.last.t;
+      for (let k = Math.min(90, Math.round(age / 1000 / DT)); k > 0; k--) coast(w, g);
+      const old = buf.ghost;
+      buf.err = old ? { x: old.x + buf.err.x - g.x, y: old.y + buf.err.y - g.y } : { x: 0, y: 0 };
+      if (Math.hypot(buf.err.x, buf.err.y) > 400) buf.err = { x: 0, y: 0 }; // a respawn or a swap: jump, don't glide through walls
+      buf.ghost = g;
+    }
+    const g = buf.ghost, jumped = Math.abs(g.x + buf.err.x - r.x) > 400;
+    r.px = r.x; r.py = r.y; // where it was last step, for smooth drawing between steps
+    applySnap(r, snap(g)); // status flags
+    Object.assign(r, { x: g.x + buf.err.x, y: g.y + buf.err.y, vx: g.vx, vy: g.vy });
+    if (jumped) { r.px = r.x; r.py = r.y; }
   }
 }
 

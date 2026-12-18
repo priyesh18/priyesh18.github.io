@@ -3,7 +3,7 @@ import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, DT, T, LAPS,
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
-import { openSocket, placeRemotes, applyRace, applyStandings, outgoing, posMsg } from "./net.js";
+import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -147,12 +147,11 @@ function frame(now) {
   while (acc >= DT) {
     const input = { jump: jumpHeld || jumpTap, fire: fireTap };
     jumpTap = fireTap = false; // a tap shorter than one tick still counts once
-    if (online) placeRemotes(w, me, online.bufs, now);
+    if (online) stepRemotes(w, me, online.bufs, now);
     step(w, inputsFor(w, input));
     if (online && w.t >= 0 && ++steps % 3 === 0 && w.runners[me].done == null) online.sock.send(posMsg(w, me)); // 20 a second, like the bots
     acc -= DT;
   }
-  if (online) placeRemotes(w, me, online.bufs, now);
   events(now);
   moments(now);
   fxUpdate(fx, w, dt);
