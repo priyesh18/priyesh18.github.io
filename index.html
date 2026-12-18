@@ -90,7 +90,7 @@
         </g></svg></div>
       <h2>Sudoku</h2><p class="pitch">Hints that teach you how to think. Normal or Hardcore.</p>
       <div class="tags"><span>Puzzle</span><span>Offline</span><span>Online multiplayer</span></div></a></li>
-    <li><a class="tile run" href="betterrun/" data-game="betterrun"><span class="badge"></span>
+    <li><a class="tile run" href="zoomies/" data-game="zoomies"><span class="badge"></span>
       <div class="art" aria-hidden="true"><svg viewBox="0 0 160 100">
         <g class="speed"><rect x="10" y="40" width="40" height="3" rx="1.5"/><rect x="0" y="55" width="55" height="3" rx="1.5"/><rect x="20" y="70" width="35" height="3" rx="1.5"/></g>
         <g class="cat" fill="#ff3cac" style="filter: drop-shadow(0 0 6px #ff3cac)">
@@ -100,7 +100,7 @@
           <path d="M70 66 L 60 80 M 82 68 L 88 82 M 96 68 L 90 82 M 104 64 L 114 78" stroke="#ff3cac" stroke-width="5" stroke-linecap="round"/>
           <circle cx="118" cy="48" r="2" fill="#07070d"/>
         </g></svg></div>
-      <h2>betterRun</h2><p class="pitch">Cats racing across famous cities, solo or online.</p>
+      <h2>Zoomies</h2><p class="pitch">Cats racing across famous cities, solo or online.</p>
       <div class="tags"><span>Racing</span><span>Online multiplayer</span></div></a></li>
     <li><a class="tile tambola" href="tambola/" data-game="tambola"><span class="badge"></span>
       <div class="art" aria-hidden="true"><svg viewBox="0 0 160 100" class="ticket">
@@ -123,8 +123,8 @@
   const badge = (game, text) => { if (text) document.querySelector(`[data-game="${game}"] .badge`).textContent = text; };
   badge("sudoku", read("sudoku-game")?.status === "playing" && "CONTINUE");
   badge("tambola", read("tambola-game-state-v1")?.remainingItemNames?.length > 0 && "CONTINUE");
-  const race = read("betterrun-best")?.race;
-  badge("betterrun", Number.isFinite(race) && `BEST ${Math.floor(race / 60)}:${(race % 60).toFixed(1).padStart(4, "0")}`);
+  const race = read("zoomies-best")?.race;
+  badge("zoomies", Number.isFinite(race) && `BEST ${Math.floor(race / 60)}:${(race % 60).toFixed(1).padStart(4, "0")}`);
 </script>
 </body>
 </html>
