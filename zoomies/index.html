@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zoomies">
+<meta name="theme-color" content="#2a2150">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Zoomies</title>
+<style>
+  :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body {
+    font: 16px/1.35 ui-rounded, -apple-system, system-ui, sans-serif;
+    touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+    overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  #menu, #results, #lobby, #search {
+    position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg);
+  }
+  #results { background: rgba(28, 20, 56, .82); backdrop-filter: blur(4px); }
+  .panel { width: min(760px, 100%); display: grid; gap: 12px; }
+  h1 { margin: 0; font-size: clamp(30px, 6vh, 46px); letter-spacing: -.02em; }
+  h1 span { color: var(--accent); }
+  .sub { margin: 0; color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .cat { background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: 4px 2px 6px; display: grid; justify-items: center; gap: 2px; font-size: 13px; }
+  .cat[aria-pressed="true"] { border-color: var(--accent); background: rgba(255,210,63,.14); }
+  .cat canvas { width: 78px; height: 52px; }
+  .city { background: var(--card); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
+  .city small { color: var(--muted); font-weight: 400; }
+  .big { background: var(--accent); color: #2a1a00; border: 0; border-radius: 999px; padding: 12px 28px; font-weight: 800; font-size: 19px; box-shadow: 0 4px 0 #b8901a; }
+  .big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8901a; }
+  .ghost { background: var(--card); border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 700; }
+  .best { color: var(--muted); font-size: 14px; }
+
+  #game { position: fixed; inset: 0; }
+  .mute { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(30,20,60,.35); font-size: 20px; padding: 0; }
+  #music { right: calc(max(12px, env(safe-area-inset-right)) + 52px); }
+  .mute.off { opacity: .4; text-decoration: line-through; }
+  .mute.inline { position: static; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pad {
+    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: var(--pad); height: var(--pad); border-radius: 50%;
+    --pad: clamp(112px, 30vh, 160px); /* big thumb targets that grow with the screen */
+    border: 3px solid rgba(255,255,255,.75); background: rgba(30,20,60,.35); color: #fff; font-weight: 800;
+    display: grid; place-items: center; text-align: center; line-height: 1.1; touch-action: none; padding: 6px;
+  }
+  .pad:active, .pad.on { background: rgba(255,255,255,.3); }
+  #jump { left: max(18px, env(safe-area-inset-left)); font-size: 19px; }
+  #power { right: max(18px, env(safe-area-inset-right)); font-size: 13px; }
+  #power .icon { font-size: 44px; display: block; }
+  #power:disabled { opacity: .4; }
+  #power.ready { border-color: var(--accent); box-shadow: 0 0 18px var(--accent); }
+  #power.ready .icon { animation: bob .6s ease-in-out infinite alternate; }
+  #power.spin { border-color: #fff; transform: scale(1.08); }
+  @keyframes bob { to { transform: translateY(-4px) scale(1.12); } }
+
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  td:first-child { font-weight: 800; width: 3em; }
+  tr.me td { color: var(--accent); font-weight: 800; }
+  #medal { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #medal .stamp { font-size: 56px; line-height: 1; animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) .3s both; }
+  #medal .name { font-weight: 800; font-size: 20px; }
+  #medal .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  #medal .star { display: grid; justify-items: center; color: var(--accent); font-size: 34px; line-height: 1; animation: pop .3s ease both; }
+  #medal .star small { font-size: 11px; color: var(--ink); }
+  #medal .star.off { color: rgba(255,255,255,.22); }
+  #medal .star.off small { color: var(--muted); }
+  @keyframes stamp { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #medal .stamp, #medal .star { animation: none; } }
+  .record { background: var(--hot); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
+
+  .name input, #code { font: inherit; color: var(--ink); background: var(--card); border: 2px solid transparent; border-radius: 12px; padding: 9px 12px; }
+  .name input:focus, #code:focus { border-color: var(--accent); outline: none; }
+  .name { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+  #code { width: 8.5em; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
+  .alt { background: #7cf07c; box-shadow: 0 4px 0 #3fa53f; }
+  .alt:active { box-shadow: 0 2px 0 #3fa53f; }
+  .err { color: var(--hot); font-weight: 700; margin: 0; min-height: 1.3em; }
+  .code { color: var(--accent); letter-spacing: .1em; }
+  .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .people li { background: var(--card); border-radius: 14px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .people li.gone { opacity: .45; }
+  .people canvas { width: 60px; height: 40px; flex: none; }
+  .people small { display: block; color: var(--muted); font-weight: 400; }
+  .cats.small { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .cats.small .cat { font-size: 11px; }
+  .cat:disabled { opacity: .3; cursor: not-allowed; }
+  .big:disabled { opacity: .5; cursor: default; }
+
+  #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+  @media (prefers-reduced-motion: reduce) { .big:active, #power.spin { transform: none; } #power.ready .icon { animation: none; } }
+</style>
+</head>
+<body>
+<section id="menu" aria-label="Main menu">
+  <div class="panel">
+    <div>
+      <h1>better<span>Run</span> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button></h1>
+      <p class="sub">Cats racing across famous cities. Grab the boxes, mess with the others, first over the line after 2 laps wins.</p>
+    </div>
+    <div class="row">
+      <div class="city">🗼 Paris <small>· rooftops, awnings and the Eiffel Tower</small></div>
+      <span class="best" id="best"></span>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="Pick your cat"></div>
+    <label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label>
+    <div class="row">
+      <button class="big alt" id="quick">⚡ Quick play</button>
+      <button class="big" id="host">Race friends</button>
+      <button class="ghost" id="play">Solo vs bots</button>
+      <form id="joinForm" class="row" style="gap:6px">
+        <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
+        <button class="ghost">Join</button>
+      </form>
+    </div>
+    <p class="err" id="menuErr" role="alert"></p>
+    <span class="best">Jump: Space or the left button · Power-up: Enter or the right button · Empty seats get bots</span>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <canvas id="view" aria-label="The race"></canvas>
+  <button class="mute" id="music" aria-label="Turn music off">🎵</button>
+  <button class="mute" id="mute" aria-label="Turn sound off">🔊</button>
+  <button class="pad" id="jump" aria-label="Jump">JUMP</button>
+  <button class="pad" id="power" aria-label="Use power-up" disabled><span class="icon" id="powerIcon"></span><span id="powerName">empty</span></button>
+</section>
+
+<section id="lobby" hidden aria-label="Race lobby">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h1>Room <span class="code" id="roomCode"></span></h1>
+      <button class="ghost" id="share">🔗 Share invite</button>
+    </div>
+    <p class="sub" id="lobbyStatus" aria-live="polite"></p>
+    <ul class="people" id="people" aria-label="Who's in"></ul>
+    <div class="cats small" id="lobbyCats" role="group" aria-label="Pick your cat"></div>
+    <div class="row">
+      <button class="big" id="startRace">Start race</button>
+      <button class="ghost" id="leaveLobby">Leave</button>
+    </div>
+  </div>
+</section>
+
+<section id="search" hidden aria-label="Quick play">
+  <div class="panel" style="text-align:center; justify-items:center">
+    <h1>Finding cats to race…</h1>
+    <p class="sub" id="searchStatus" aria-live="polite">Connecting…</p>
+    <button class="ghost" id="cancelSearch">Cancel</button>
+  </div>
+</section>
+
+<section id="results" hidden aria-live="polite">
+  <div class="panel">
+    <h1 id="resultTitle"></h1>
+    <p class="sub" id="resultSub"></p>
+    <div id="medal" aria-live="polite"></div>
+    <table id="standings"></table>
+    <div class="row">
+      <button class="big" id="again">Race again</button>
+      <button class="ghost" id="toMenu">Change cat</button>
+    </div>
+  </div>
+</section>
+
+<div id="rotate"><div><div style="font-size:56px">📱↻</div><p>Turn your phone sideways to race.</p></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
