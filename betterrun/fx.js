@@ -57,7 +57,7 @@ export function fxEvents(fx, w, me) {
 
     if (e.type === "use") {
       const k = e.kind, [name, icon] = POWERS[k];
-      pop(fx, x, r.y - 18, mine ? `${icon} ${e.copied ? "Copycat: " : ""}${name}!` : icon, "#fff", mine ? 20 : 22, 1.1, e.i);
+      pop(fx, x, r.y - 18, mine ? `${icon} ${name}!` : icon, "#fff", mine ? 20 : 22, 1.1, e.i);
       if (mine) flash(fx, "#ffffff", 0.12);
       if (k === "zoomies") {
         ring(fx, x, y, 80, "#ffd23f", 0.35, 7);
@@ -74,7 +74,6 @@ export function fxEvents(fx, w, me) {
         pop(fx, x, r.y - 14, "VROOM!", "#ffe8b0", 16, 0.8, e.i);
       }
       if (k === "yarn") burst(fx, r.x + CAT_W, y, 8, { speed: [40, 120], angle: 0, spread: 0.8, drag: 2, life: 0.5, size: [2, 3], color: ["#ff7eb6", "#ffb3d4"] });
-      if (e.copied) ring(fx, x, y, 60, "#c9a6ff", 0.4, 4, 0.08);
     }
 
     if (e.type === "hit") {
@@ -186,7 +185,9 @@ export function fxOver(ctx, fx, w, alpha, now) {
   for (const r of w.runners) {
     if (r.dead > 0) continue;
     const [x, y] = lerpPos(r, alpha);
-    if (r.shield) { // nine little hearts in orbit
+    // nine little hearts in orbit, blinking faster as the last 2 s run out (a remote cat only says "shielded")
+    const ending = !r.remote && r.shield < 2 && Math.floor(now / (r.shield < 1 ? 70 : 140)) % 2;
+    if (r.shield > 0 && !ending) {
       ctx.font = font(9); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ff6fa8";
       for (let k = 0; k < 9; k++) { const a = now / 400 + (k * Math.PI * 2) / 9; ctx.fillText("♥", x + CAT_W / 2 + Math.cos(a) * 24, y + CAT_H / 2 - 2 + Math.sin(a) * 18); }
     }

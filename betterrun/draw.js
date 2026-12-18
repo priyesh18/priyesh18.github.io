@@ -331,7 +331,7 @@ export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
     const react = fx?.react[r.i], landAt = fx?.land[r.i];
     drawCat(ctx, r.cat, x, y, {
       phase: x / 9, ground: r.ground || !!r.sits, vy: r.vy, t: now / 1000, flip: r.vx < -20,
-      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, shield: r.shield, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
+      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, shield: r.shield > 0, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
       slow: r.slow > 0, laser: r.laser > 0, react: react?.kind, reactT: react ? fx.time - react.t : 99, landT: landAt != null ? fx.time - landAt : 99,
     });
     ctx.globalAlpha = 1;

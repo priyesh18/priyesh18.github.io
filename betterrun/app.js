@@ -106,7 +106,6 @@ function events(now) {
     if (e.type === "hit" && mine) banner(HIT_TEXT[e.kind] ?? "Ouch!", "#ff8a8a");
     if (e.type === "block" && mine) banner("💗 Nine Lives saved you!", "#ff9ec4");
     if (e.type === "use" && !mine && e.target === me) banner(`${POWERS[e.kind][1]} ${nameOf(e.i)} got you with ${POWERS[e.kind][0]}`, "#ffb3b3");
-    if (e.type === "use" && mine && e.copied) banner(`🐈 Copycat! ${POWERS[e.kind][0]}`);
     if (e.type === "fall" && mine) banner("Oops! Back on the roof…");
     if (e.type === "finish" && mine && !online) banner(`🏁 Finished ${ordinal(w.runners[me].place)}!`, "#ffd23f");
     if (e.type === "finish" && mine && online) banner("🏁 Home!", "#ffd23f");

@@ -125,7 +125,7 @@ export function applyRace(w, me, msg, bufs, now) {
   switch (msg.type) {
     case "p": if (msg.i !== me && bufs[msg.i]) feed(bufs[msg.i], msg.s, now, msg.t, "p"); break;
     case "b": for (const [i, ...s] of msg.l) if (i !== me && bufs[i]) feed(bufs[i], s, now, msg.t, "b"); break;
-    case "used": if (w.runners[msg.i]) use(w, w.runners[msg.i], msg.kind, msg.target, msg.copied); break;
+    case "used": if (w.runners[msg.i]) use(w, w.runners[msg.i], msg.kind, msg.target); break;
     case "box": if (w.boxes[msg.b]) w.boxes[msg.b].until = w.t + BOX_RESPAWN; break;
     case "item": {
       const r = w.runners[me];

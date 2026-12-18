@@ -12,18 +12,20 @@ export const BOX_RESPAWN = 2;
 export const POWERS = {
   zoomies: ["Zoomies", "⚡"], nine: ["Nine Lives", "💗"], cucumber: ["Cucumber", "🥒"], milk: ["Spilled Milk", "🥛"],
   knock: ["Knock It Off", "🪴"], laser: ["Laser Pointer", "🔴"], catnip: ["Catnip Cloud", "🌿"], yarn: ["Yarn Ball", "🧶"],
-  pigeon: ["Pigeon Ride", "🐦"], sits: ["If I Fits I Sits", "📦"], copycat: ["Copycat", "🐈"],
+  pigeon: ["Pigeon Ride", "🐦"], sits: ["If I Fits I Sits", "📦"],
 };
 // Item odds by place (1st..4th): the leader mostly gets defence, the back of the pack gets the strong stuff.
 export const ODDS = [
-  { nine: 30, cucumber: 30, milk: 30, catnip: 5, zoomies: 5 },
-  { cucumber: 18, knock: 14, milk: 14, nine: 12, catnip: 12, yarn: 10, zoomies: 8, copycat: 6 },
-  { zoomies: 14, knock: 15, pigeon: 14, laser: 13, sits: 13, catnip: 11, yarn: 10, copycat: 4, cucumber: 6 },
-  { zoomies: 17, pigeon: 20, sits: 18, laser: 16, knock: 14, yarn: 6, copycat: 5, catnip: 4 },
+  { nine: 25, cucumber: 30, milk: 30, yarn: 5, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them
+  { cucumber: 20, knock: 16, milk: 16, nine: 14, catnip: 14, yarn: 11, zoomies: 9 },
+  { zoomies: 15, knock: 15, pigeon: 15, laser: 14, sits: 14, catnip: 11, yarn: 10, cucumber: 6 },
+  { zoomies: 18, pigeon: 21, sits: 19, laser: 17, knock: 15, yarn: 6, catnip: 4 },
 ];
 
+export const SHIELD = 8; // Nine Lives fades after this many seconds
+
 // Countdown timers on each runner, in seconds.
-const TIMERS = ["stun", "dizzy", "slow", "laser", "zoom", "milk", "milkTick", "immune", "sits", "coyote", "buffer"];
+const TIMERS = ["shield", "stun", "dizzy", "slow", "laser", "zoom", "milk", "milkTick", "immune", "sits", "coyote", "buffer"];
 
 export function rand(w) { // mulberry32, state kept in the world so a race replays exactly from its seed
   let t = (w.rng = (w.rng + 0x6d2b79f5) >>> 0);
@@ -37,10 +39,10 @@ export function newWorld(track, cats, seed = 1, player = 0) {
   track.rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "?" && boxes.push({ c, r, until: 0 })));
   const x = 3 * T, y = 9 * T - CAT_H;
   return {
-    track, W: track.cols * T, boxes, t: -3, rng: seed >>> 0 || 1, twist: false, lastUsed: null, finished: 0,
+    track, W: track.cols * T, boxes, t: -3, rng: seed >>> 0 || 1, twist: false, finished: 0,
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
-      i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null, shield: false,
+      i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
       pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, safeX: x, lap: 0, lapStart: 0, laps: [], done: null, place: 0,
       onZip: false, mem: {}, remote: false, claiming: 0, ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
@@ -88,7 +90,7 @@ export function roll(w, r) {
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
 export function hit(w, r, kind) {
   if (r.remote || r.dead > 0 || r.done != null || r.immune > 0) return false;
-  if (r.shield) { r.shield = false; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
+  if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
   switch (kind) {
     case "bump": Object.assign(r, { stun: 0.45, vy: -320, vx: 60, ground: false }); break;
     case "scared": Object.assign(r, { stun: 0.9, vy: -520, vx: -200, ground: false }); break;
@@ -107,15 +109,14 @@ export function hit(w, r, kind) {
 export const targetOf = (w, r, kind) => (kind === "laser" ? leader(w, r) : kind === "sits" || kind === "knock" ? ahead(w, r) : null);
 
 // target: a runner index, null for none, or undefined to pick here.
-export function use(w, r, kind, target, copied = false) {
-  if (kind === "copycat") { copied = true; kind = w.lastUsed ?? "zoomies"; }
-  w.lastUsed = kind;
+export function use(w, r, kind, target) {
+  if (!POWERS[kind]) kind = "zoomies"; // a power-up this version doesn't know (an older server's Copycat)
   const o = target === undefined ? targetOf(w, r, kind) : target == null ? null : w.runners[target];
-  ev(w, { type: "use", i: r.i, kind, copied, target: o ? o.i : null });
+  ev(w, { type: "use", i: r.i, kind, target: o ? o.i : null });
   const ent = (e) => w.ents.push({ id: w.nextId++, owner: r.i, ...e });
   switch (kind) {
     case "zoomies": r.zoom = 3; break;
-    case "nine": r.shield = true; break;
+    case "nine": r.shield = SHIELD; break;
     case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false }); break;
     case "milk": Object.assign(r, { milk: 4, milkTick: 0 }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
@@ -392,7 +393,7 @@ const FLAGS = ["stun", "dizzy", "sits", "shield", "zoom", "pigeon", "laser", "sl
 export const snap = (r) => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), FLAGS.reduce((f, k, n) => (r[k] > 0 || r[k] === true ? f | (1 << n) : f), 0), r.lap];
 export function applySnap(r, [x, y, vx, vy, f, lap]) {
   Object.assign(r, { x, y, vx, vy, lap });
-  FLAGS.forEach((k, n) => { const on = (f >> n) & 1; r[k] = k === "shield" || k === "ground" ? !!on : on ? Math.max(r[k], DT) || DT : 0; });
+  FLAGS.forEach((k, n) => { const on = (f >> n) & 1; r[k] = k === "ground" ? !!on : on ? Math.max(r[k], DT) || DT : 0; });
 }
 // Online worlds: the given runners are simulated elsewhere.
 export function makeRemote(w, indices) {
