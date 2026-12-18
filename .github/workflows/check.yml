@@ -1,0 +1,14 @@
+name: check
+on: [push, pull_request]
+jobs:
+  hub-scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Bug: hub manifest had no scope, so the installed hub app swallowed every game
+      # (betterRun lost its fullscreen/landscape layout, games couldn't be installed on their own).
+      - name: Hub PWA scope must not cover any game folder
+        run: |
+          s=$(jq -r '.scope // "./"' manifest.json); s="/${s#./}"
+          for d in */; do case "/$d" in "$s"*) echo "hub scope $s covers game $d"; exit 1;; esac; done
+          echo "ok: hub scope $s"

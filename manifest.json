@@ -1,7 +1,9 @@
 {
   "name": "Games · Priyesh Patel",
   "short_name": "Games",
-  "start_url": "./",
+  "id": "./",
+  "start_url": "index.html",
+  "scope": "index.html",
   "display": "standalone",
   "background_color": "#0b0b14",
   "theme_color": "#0b0b14",
