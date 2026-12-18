@@ -3,7 +3,7 @@
 import { use, applySnap, snap, BOX_RESPAWN } from "./sim.js";
 
 const local = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname);
-// Locally: cd server && npx wrangler dev --port 8788 (sudoku's race server uses 8787).
+// Locally: cd server && npm install && npm run dev (sudoku's race server uses 8787).
 export const RACE_URL = local ? `ws://${globalThis.location.hostname}:8788` : "wss://betterrun-race.safal-priyesh.workers.dev";
 export const DELAY = 100; // other cats are drawn this far in the past, so there are two snapshots to slide between
 
