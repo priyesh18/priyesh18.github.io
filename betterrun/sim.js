@@ -5,7 +5,7 @@
 import { ROWS } from "./tracks.js";
 
 export const T = 32, DT = 1 / 60, LAPS = 2, CAT_W = 30, CAT_H = 26;
-export const RUN = 260, GRAV = 2000, JUMP_V = 700, JUMP_CUT = 280, MAX_FALL = 900;
+export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
 const RESPAWN = 1.5;
 export const BOX_RESPAWN = 2;
 
@@ -183,7 +183,6 @@ function control(w, r, inp) {
     Object.assign(r, { vy: -JUMP_V, ground: false, coyote: 0, buffer: 0 });
     ev(w, { type: "jump", i: r.i });
   }
-  if (!inp.jump && !r.sits && r.vy < -JUMP_CUT && !r.stun) r.vy = -JUMP_CUT; // short tap = short hop
 
   let target = RUN;
   const people = r.bot ? w.runners.filter((o) => !o.bot && o.done == null) : [];
@@ -363,7 +362,7 @@ export function botInput(w, i) {
   return { jump: jumpAhead(w, r, dodge), fire };
 }
 
-// Jump at gaps and walls ahead, holding long enough for a full jump; mash on the laser. Bots use it, and so does
+// Jump at gaps and walls ahead, holding a moment before the next fresh press; mash on the laser. Bots use it, and so does
 // a phone guessing what another machine's cat is doing between its updates.
 function jumpAhead(w, r, also = () => false) {
   const m = r.mem;
