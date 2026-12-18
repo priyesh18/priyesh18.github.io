@@ -58,6 +58,8 @@ const SFX = {
   go: () => tone("square", 880, 880, 0.4, 0.25),
   finalLap: () => arp([523, 659, 784, 1046, 784, 1046], 0.08, "square", 0.18),
   finish: () => arp([523, 659, 784, 1046, 784, 1046, 1318], 0.11, "square", 0.22),
+  stamp: () => { noise(0.12, 0.35, 400); tone("sine", 160, 70, 0.18, 0.4); arp([784, 1046, 1318], 0.07, "triangle", 0.2); },
+  star: () => arp([1046, 1568], 0.06, "triangle", 0.22),
   backfire: () => { arp([523, 494, 466, 440], 0.12, "triangle", 0.22); },
   // hits, one per kind
   scared: () => { tone("sawtooth", 900, 1800, 0.15, 0.15); tone("sawtooth", 1800, 600, 0.2, 0.12, 0.15); },

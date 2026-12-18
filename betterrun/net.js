@@ -133,7 +133,11 @@ export function applyRace(w, me, msg, bufs, now) {
       if (msg.kind) { r.held = msg.kind; w.events.push({ type: "pickup", i: me, kind: msg.kind }); }
       break;
     }
-    case "ev": if (msg.i !== me) w.events.push({ ...msg.e, i: msg.i }); break;
+    case "ev":
+      if (msg.i === me) break;
+      w.events.push({ ...msg.e, i: msg.i });
+      if (msg.e.type === "hit" && msg.e.by === me) w.runners[me].landed++; // our power-up got them, on their machine
+      break;
   }
 }
 
@@ -149,7 +153,7 @@ export function outgoing(w, me, send) {
     if (e.type === "claim") send({ type: "claim", b: e.b });
     if (e.type === "fire") send({ type: "use" });
     if (e.type === "finish") send({ type: "finish" });
-    if (e.type === "hit" || e.type === "block" || e.type === "fall") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null } });
+    if (e.type === "hit" || e.type === "block" || e.type === "fall") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null, ...(e.by != null && { by: e.by }) } });
   }
 }
 export const posMsg = (w, me) => ({ type: "pos", t: Math.round(w.t * 1000), s: snap(w.runners[me]) });

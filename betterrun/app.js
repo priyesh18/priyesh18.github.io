@@ -1,5 +1,5 @@
 import { PARIS, ROWS } from "./tracks.js";
-import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
+import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
@@ -53,7 +53,9 @@ function toMenu(error = "") {
   view.style.filter = "";
   show("menu");
   const b = store.get("betterrun-best");
-  $("best").textContent = b ? `Best: ${fmt(b.race)} · best lap ${fmt(b.lap)}` : "";
+  const medalOf = Object.values(MEDALS).find((m) => m.rank === b?.medal);
+  const starLine = b?.stars != null ? "★".repeat(b.stars) + "☆".repeat(3 - b.stars) : "";
+  $("best").textContent = b ? `Best: ${[medalOf?.icon, starLine].filter(Boolean).join(" ")}${medalOf || starLine ? " · " : ""}${fmt(b.race)} · best lap ${fmt(b.lap)}` : "";
   $("menuErr").textContent = error;
   $("name").value = store.get("betterrun-name") ?? "";
   catButtons($("cats"), catChoice, new Set(), (i) => { pickCat(i); toMenu(); });
@@ -220,7 +222,15 @@ function results() {
     r.saved = true;
     const best = store.get("betterrun-best") ?? {}, lap = Math.min(...r.laps);
     r.record = !best.race || r.done < best.race;
-    store.set("betterrun-best", { race: Math.min(r.done, best.race ?? Infinity), lap: Math.min(lap, best.lap ?? Infinity) });
+    const place = online ? online.room?.slots?.[me]?.place || r.place : r.place;
+    r.medal = medal(r.done);
+    r.stars = stars(r, place);
+    const rank = MEDALS[r.medal].rank, got = r.stars.filter(Boolean).length;
+    r.newBest = rank > (best.medal ?? 0) || got > (best.stars ?? 0);
+    store.set("betterrun-best", {
+      race: Math.min(r.done, best.race ?? Infinity), lap: Math.min(lap, best.lap ?? Infinity),
+      medal: Math.max(rank, best.medal ?? 0), stars: Math.max(got, best.stars ?? 0),
+    });
   }
   stopMusic();
   if (!online) cancelAnimationFrame(raf);
@@ -241,6 +251,7 @@ function showResults() {
   $("resultSub").innerHTML = r.done != null
     ? `Time ${fmt(r.done)} · best lap ${fmt(lap)} ${r.record ? '<span class="record">New record!</span>' : ""}${over ? "" : " · waiting for the others…"}`
     : "";
+  showMedal(r);
   $("standings").replaceChildren(...rows.map((o, k) => {
     const tr = document.createElement("tr");
     if (o.i === me) tr.className = "me";
@@ -255,6 +266,29 @@ function showResults() {
   if (!$("results").hidden) return;
   $("results").hidden = false;
   if (!$("again").disabled) $("again").focus();
+}
+
+// The medal stamps in, then the three stars one by one (the ones you missed stay grey, so you know what to aim for).
+const MEDALS = { gold: { icon: "🥇", name: "Gold", rank: 3 }, silver: { icon: "🥈", name: "Silver", rank: 2 }, bronze: { icon: "🥉", name: "Bronze", rank: 1 } };
+const STARS = ["1st place", "No falls", "2+ hits"];
+function showMedal(r) {
+  const box = $("medal");
+  if (!r.medal) return box.replaceChildren();
+  if (box.dataset.race === String(r.done)) return; // already showing this race's: don't replay it as standings come in
+  box.dataset.race = String(r.done);
+  const m = MEDALS[r.medal], el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const name = el("div", "name", `${m.name} medal`);
+  name.append(el("small", "", r.newBest ? "New best!" : `Gold ≤ ${fmt(88)} · Silver ≤ ${fmt(96)}`));
+  const stars = r.stars.map((on, k) => {
+    const s = el("div", on ? "star" : "star off", "★");
+    s.append(el("small", "", STARS[k]));
+    s.style.animationDelay = `${0.75 + k * 0.3}s`;
+    s.setAttribute("aria-label", `${STARS[k]}: ${on ? "earned" : "missed"}`);
+    return s;
+  });
+  box.replaceChildren(el("div", "stamp", m.icon), name, ...stars);
+  setTimeout(() => sfx("stamp"), 300);
+  r.stars.forEach((on, k) => on && setTimeout(() => sfx("star"), 750 + k * 300));
 }
 
 // ---- rooms

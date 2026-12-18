@@ -16,7 +16,7 @@ export const POWERS = {
 };
 // Item odds by place (1st..4th): the leader mostly gets defence, the back of the pack gets the strong stuff.
 export const ODDS = [
-  { nine: 25, cucumber: 30, milk: 30, yarn: 5, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them
+  { nine: 25, cucumber: 30, milk: 25, yarn: 10, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them
   { cucumber: 20, knock: 16, milk: 16, nine: 14, catnip: 14, yarn: 11, zoomies: 9 },
   { zoomies: 15, knock: 15, pigeon: 15, laser: 14, sits: 14, catnip: 11, yarn: 10, cucumber: 6 },
   { zoomies: 18, pigeon: 21, sits: 19, laser: 17, knock: 15, yarn: 6, catnip: 4 },
@@ -43,7 +43,7 @@ export function newWorld(track, cats, seed = 1, player = 0) {
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
-      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, safeX: x, lap: 0, lapStart: 0, laps: [], done: null, place: 0,
+      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, safeX: x, lap: 0, lapStart: 0, laps: [], done: null, place: 0, falls: 0, landed: 0,
       onZip: false, mem: {}, remote: false, claiming: 0, ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
   };
@@ -87,8 +87,13 @@ export function roll(w, r) {
   return "zoomies";
 }
 
+// ---- end of race: a medal for the time (from the bots' spread: median ~97 s, fastest ~86 s) and three stars.
+export const medal = (time) => (time == null ? null : time <= 88 ? "gold" : time <= 96 ? "silver" : "bronze");
+export const stars = (r, place) => [place === 1, !r.falls, r.landed >= 2]; // 1st, no falls, 2+ hits landed
+
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
-export function hit(w, r, kind) {
+// by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
+export function hit(w, r, kind, by = null) {
   if (r.remote || r.dead > 0 || r.done != null || r.immune > 0) return false;
   if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
   switch (kind) {
@@ -101,7 +106,8 @@ export function hit(w, r, kind) {
     case "laser": Object.assign(r, { laser: 2, laserTaps: 0 }); break;
   }
   r.immune = 0.6;
-  ev(w, { type: "hit", i: r.i, kind });
+  ev(w, { type: "hit", i: r.i, kind, by });
+  if (by != null && by !== r.i && w.runners[by]) w.runners[by].landed++;
   return true;
 }
 
@@ -121,7 +127,7 @@ export function use(w, r, kind, target) {
     case "milk": Object.assign(r, { milk: 4, milkTick: 0 }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
     case "catnip": ent({ kind, x: r.x + CAT_W / 2, y: r.y + CAT_H / 2, rad: 110, ttl: 4 }); break;
-    case "laser": if (o) hit(w, o, "laser"); break;
+    case "laser": if (o) hit(w, o, "laser", r.i); break;
     // Rolls ahead and bounces off walls: fire it at a chimney and it comes back for you.
     case "yarn": ent({ kind, x: r.x + CAT_W + 2, y: r.y + CAT_H - 16, w: 16, h: 16, vx: Math.max(r.vx, 0) + 380, vy: 0, bounced: false, ttl: 4 }); break;
     // A box on wheels: rolls fast and hops gaps by itself until it catches the cat ahead (4s at most), or a short burst if nobody's ahead.
@@ -248,6 +254,7 @@ function move(w, r) {
   if (r.ground && solid(under)) r.safeX = r.x;
   if (r.y > ROWS * T + 60) { // fell off the rooftops
     Object.assign(r, { dead: RESPAWN, vx: 0, vy: 0, zoom: 0, milk: 0, laser: 0, stun: 0, dizzy: 0, slow: 0 });
+    r.falls++;
     ev(w, { type: "fall", i: r.i });
   }
 }
@@ -274,7 +281,7 @@ function entities(w) {
         const ny = e.y + e.vy * DT, row = Math.floor((ny + e.h) / T), c = Math.floor((e.x + e.w / 2) / T);
         if (e.vy > 0 && standable(tile(w, c, row)) && e.y + e.h <= row * T + 0.5) { e.y = row * T - e.h; e.vy = 0; } else e.y = ny;
         if (e.y > ROWS * T) e.ttl = 0;
-        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "scared"); e.ttl = 0; break; }
+        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "scared", e.owner); e.ttl = 0; break; }
         break;
       }
       case "yarn": {
@@ -286,16 +293,16 @@ function entities(w) {
         if (e.y > ROWS * T) e.ttl = 0;
         for (const r of w.runners) {
           if (!racing(r) || (r.i === e.owner && !e.bounced) || !touching(r, e.x, e.y, e.w, e.h)) continue;
-          if (hit(w, r, "tangled") && r.i === e.owner) ev(w, { type: "backfire", i: r.i });
+          if (hit(w, r, "tangled", e.owner) && r.i === e.owner) ev(w, { type: "backfire", i: r.i });
           e.ttl = 0; break;
         }
         break;
       }
       case "milk":
-        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, 2); else hit(w, r, "slow"); }
+        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, 2); else hit(w, r, "slow", e.owner); }
         break;
       case "catnip":
-        for (const r of others(e)) if (!r.dizzy && Math.hypot(r.x + CAT_W / 2 - e.x, r.y + CAT_H / 2 - e.y) < e.rad) hit(w, r, "dizzy");
+        for (const r of others(e)) if (!r.dizzy && Math.hypot(r.x + CAT_W / 2 - e.x, r.y + CAT_H / 2 - e.y) < e.rad) hit(w, r, "dizzy", e.owner);
         break;
       case "pot": {
         const o = w.runners[e.target];
@@ -303,7 +310,7 @@ function entities(w) {
         e.vy = Math.min(e.vy + GRAV * DT, MAX_FALL);
         e.y += e.vy * DT;
         if (solid(tile(w, Math.floor((e.x + e.w / 2) / T), Math.floor((e.y + e.h) / T)))) e.ttl = 0;
-        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "pot"); e.ttl = 0; break; }
+        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "pot", e.owner); e.ttl = 0; break; }
         break;
       }
     }
@@ -326,7 +333,7 @@ function contacts(w) {
         ev(w, { type: "pickup", i: r.i, kind: r.held, b: k });
       });
     }
-    if (r.zoom > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump");
+    if (r.zoom > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump", r.i);
   }
 }
 

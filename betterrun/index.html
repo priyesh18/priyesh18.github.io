@@ -72,6 +72,17 @@
   td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
   td:first-child { font-weight: 800; width: 3em; }
   tr.me td { color: var(--accent); font-weight: 800; }
+  #medal { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #medal .stamp { font-size: 56px; line-height: 1; animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) .3s both; }
+  #medal .name { font-weight: 800; font-size: 20px; }
+  #medal .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  #medal .star { display: grid; justify-items: center; color: var(--accent); font-size: 34px; line-height: 1; animation: pop .3s ease both; }
+  #medal .star small { font-size: 11px; color: var(--ink); }
+  #medal .star.off { color: rgba(255,255,255,.22); }
+  #medal .star.off small { color: var(--muted); }
+  @keyframes stamp { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #medal .stamp, #medal .star { animation: none; } }
   .record { background: var(--hot); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
 
   .name input, #code { font: inherit; color: var(--ink); background: var(--card); border: 2px solid transparent; border-radius: 12px; padding: 9px 12px; }
@@ -160,6 +171,7 @@
   <div class="panel">
     <h1 id="resultTitle"></h1>
     <p class="sub" id="resultSub"></p>
+    <div id="medal" aria-live="polite"></div>
     <table id="standings"></table>
     <div class="row">
       <button class="big" id="again">Race again</button>
