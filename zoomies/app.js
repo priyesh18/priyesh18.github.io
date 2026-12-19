@@ -52,6 +52,7 @@ function toMenu(error = "") {
   cancelAnimationFrame(raf); stopMusic();
   view.style.filter = "";
   $("pause").hidden = $("netBadge").hidden = true;
+  setJump("");
   show("menu");
   const b = store.get("zoomies-best");
   const medalOf = Object.values(MEDALS).find((m) => m.rank === b?.medal);
@@ -66,7 +67,7 @@ function toMenu(error = "") {
 function startWorld(world, slot) {
   w = world; me = slot;
   ended = false; banners = []; acc = 0; steps = 0; jumpHeld = jumpTap = fireTap = false;
-  fx = createFx(); rouletteUntil = 0; shownPower = undefined;
+  fx = createFx(); rouletteUntil = 0; shownPower = undefined; setJump("");
   hud = {}; shownPlace = placeCand = 0; lastCount = null; zoom = 1; slowUntil = 0; cleared = new Set();
   stopMusic(); setTempo(1);
   if (w.t >= 0) startMusic(); // joined a race already running
@@ -82,7 +83,8 @@ function startWorld(world, slot) {
 function startSolo() {
   leaveRoom();
   const others = CATS.map((_, i) => i).filter((i) => i !== catChoice).sort(() => Math.random() - 0.5).slice(0, 3);
-  startWorld(newWorld(PARIS, [catChoice, ...others], (Math.random() * 2 ** 32) >>> 0, 0), 0);
+  const autopilot = location.hash === "#autopilot"; // your cat runs like a bot: the e2e tests race to the results this way
+  startWorld(newWorld(PARIS, [catChoice, ...others], (Math.random() * 2 ** 32) >>> 0, autopilot ? -1 : 0), 0);
 }
 
 // ---- pause (solo) and leave (online). Online the race runs on behind the overlay: the others keep racing.
@@ -151,6 +153,7 @@ function moments(now) {
   const r = w.runners[me];
   const count = w.t < 0 ? Math.ceil(-w.t) : 0;
   if (count !== lastCount) {
+    if (lastCount == null && hint("jump")) banner("👈 Tap JUMP to hop gaps", "#ffd23f");
     if (lastCount != null) { if (count > 0) sfx("beep"); else { sfx("go"); startMusic(); fxConfetti(fx, r, 40); } }
     lastCount = count;
   }
@@ -190,6 +193,8 @@ function frame(now) {
   if (reduceMotion.matches) { fx.shake = 0; fx.flash = null; }
   render(acc / DT, now);
   updatePower(now);
+  const r = w.runners[me];
+  setJump(r.done != null ? "" : r.laser > 0 ? "mash" : r.stun > 0 ? "stunned" : "");
   if (w.runners[me].done != null && !ended) { ended = true; setTimeout(results, 2200); }
   raf = requestAnimationFrame(frame);
 }
@@ -225,6 +230,22 @@ function render(alpha, now) {
 }
 
 let shownPower;
+
+// The JUMP button shows what a hit does to it: beats while a red dot needs mashing, greys out while stunned.
+// It is never really disabled: taps during the laser are what break it.
+let shownJump = "";
+function setJump(state) {
+  if (state === shownJump) return;
+  shownJump = state;
+  const b = $("jump");
+  b.classList.toggle("mash", state === "mash"); b.classList.toggle("stunned", state === "stunned");
+  b.textContent = state === "mash" ? "MASH!" : "JUMP";
+  b.setAttribute("aria-label", state === "mash" ? "Mash jump to escape the red dot" : "Jump");
+  b.setAttribute("aria-disabled", state === "stunned");
+}
+
+// Hints shown once per device, on the first race: true the first time a hint is asked for, then never again.
+const hint = (k) => { const seen = store.get("zoomies-hints") ?? {}; if (seen[k]) return false; store.set("zoomies-hints", { ...seen, [k]: true }); return true; };
 const KINDS = Object.keys(POWERS);
 function updatePower(now) {
   const k = w.runners[me].held;
@@ -237,7 +258,7 @@ function updatePower(now) {
     return;
   }
   if (k === shownPower) return;
-  if (k && shownPower === null) sfx("ding"); // the roulette landed
+  if (k && shownPower === null) { sfx("ding"); if (hint("power")) banner("Tap the right button to use it! 👉", "#ffd23f"); } // the roulette landed
   shownPower = k;
   $("power").classList.remove("spin");
   $("power").disabled = !k; $("power").classList.toggle("ready", !!k);

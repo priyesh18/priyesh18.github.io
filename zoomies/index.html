@@ -52,7 +52,7 @@
   #music { right: calc(max(12px, env(safe-area-inset-right)) + 52px); }
   #pauseBtn { right: calc(max(12px, env(safe-area-inset-right)) + 104px); }
   #netBadge { position: absolute; top: max(44px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--hot); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 800; pointer-events: none; }
-  .tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+  .tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
   .tips li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
   .tips li span { font-size: 22px; flex: none; }
   .tips b { display: block; }
@@ -74,6 +74,9 @@
   #power.ready .icon { animation: bob .6s ease-in-out infinite alternate; }
   #power.spin { border-color: #fff; transform: scale(1.08); }
   @keyframes bob { to { transform: translateY(-4px) scale(1.12); } }
+  #jump.mash { border-color: var(--hot); background: rgba(255,107,107,.35); box-shadow: 0 0 22px var(--hot); font-size: 22px; animation: beat .28s ease-in-out infinite alternate; }
+  #jump.stunned { opacity: .4; }
+  @keyframes beat { to { transform: scale(1.12); } }
 
   table { border-collapse: collapse; width: 100%; }
   td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
@@ -98,7 +101,8 @@
   #code { width: 8.5em; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
   .alt { background: #7cf07c; box-shadow: 0 4px 0 #3fa53f; }
   .alt:active { box-shadow: 0 2px 0 #3fa53f; }
-  .err { color: var(--hot); font-weight: 700; margin: 0; min-height: 1.3em; }
+  .err { color: var(--hot); font-weight: 700; margin: 0; }
+  .err:empty { display: none; }
   .code { color: var(--accent); letter-spacing: .1em; }
   .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .people li { background: var(--card); border-radius: 14px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
@@ -110,24 +114,47 @@
   .cat:disabled { opacity: .3; cursor: not-allowed; }
   .big:disabled { opacity: .5; cursor: default; }
 
+  /* Phones held sideways are short: every screen must fit without scrolling (e2e checks it). */
+  @media (max-height: 500px) {
+    #menu, #results, #lobby, #search, #pause, #guide { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    .panel { gap: 7px; }
+    h1 { font-size: 28px; }
+    .sub, .best { font-size: 13px; }
+    .mute.inline { width: 34px; height: 34px; font-size: 15px; }
+    .cat { font-size: 11px; padding: 2px 2px 4px; }
+    .cat canvas { width: 60px; height: 40px; }
+    .cats { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+    .city { padding: 6px 12px; font-size: 14px; }
+    .name input, #code { padding: 6px 10px; }
+    .big { padding: 8px 20px; font-size: 16px; }
+    .ghost { padding: 8px 16px; }
+    #medal .stamp { font-size: 40px; }
+    #medal .star { font-size: 26px; }
+    td { padding: 3px 8px; }
+    .tips { gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .tips li { font-size: 12px; }
+    .tips li span { font-size: 18px; }
+    .people canvas { width: 45px; height: 30px; }
+  }
+
   #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
-  @media (prefers-reduced-motion: reduce) { .big:active, #power.spin { transform: none; } #power.ready .icon { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .big:active, #power.spin { transform: none; } #power.ready .icon, #jump.mash { animation: none; } }
 </style>
 </head>
 <body>
 <section id="menu" aria-label="Main menu">
   <div class="panel">
     <div>
-      <h1>Zoom<span>ies</span> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button></h1>
+      <h1>Zoom<span>ies</span> <button class="mute inline" id="howTo" aria-label="How to play">❓</button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button></h1>
       <p class="sub">Cats racing across famous cities. Grab the boxes, mess with the others, first over the line after 2 laps wins.</p>
     </div>
     <div class="row">
       <div class="city">🗼 Paris <small>· rooftops, awnings and the Eiffel Tower</small></div>
+      <label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label>
       <span class="best" id="best"></span>
     </div>
     <div class="cats" id="cats" role="group" aria-label="Pick your cat"></div>
-    <label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label>
     <div class="row">
       <button class="big alt" id="quick">⚡ Quick play</button>
       <button class="big" id="host">Race friends</button>
@@ -138,7 +165,6 @@
       </form>
     </div>
     <p class="err" id="menuErr" role="alert"></p>
-    <div class="row"><button class="ghost" id="howTo">❓ How to play</button><span class="best">Jump: Space or the left button · Power-up: Enter or the right button · Pause: Esc</span></div>
   </div>
 </section>
 
@@ -190,10 +216,9 @@
 
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
-    <h1>How to <span>play</span></h1>
-    <p class="sub">Run 2 laps over the rooftops of Paris. Tap JUMP to hop gaps and walls: a fall puts you back a little. Run through a ❓ box to grab a power-up, then tap the right button to use it. The further back you are, the better the power-ups you get.</p>
+    <div class="row" style="justify-content:space-between"><h1>How to <span>play</span></h1><button class="big" id="closeGuide">Got it</button></div>
+    <p class="sub">2 laps over the rooftops of Paris. Tap JUMP for gaps and walls. Run through ❓ boxes for power-ups, then tap the right button to use one: the further back you are, the better they get. Keys: Space jumps, Enter uses a power-up, Esc pauses.</p>
     <ul class="tips" id="tips"></ul>
-    <div class="row"><button class="big" id="closeGuide">Got it</button></div>
   </div>
 </section>
 

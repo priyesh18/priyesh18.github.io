@@ -1,6 +1,6 @@
 // Everything on the canvas is drawn here from shapes: no image files. World units are pixels at 32 px per tile.
 import { ROWS } from "./tracks.js";
-import { T, CAT_W, CAT_H, LAPS, POWERS, tile, placeOf } from "./sim.js";
+import { T, CAT_W, CAT_H, LAPS, POWERS, EFFECT, tile, placeOf } from "./sim.js";
 
 const OUT = "#1d1530";
 export const CATS = [
@@ -366,6 +366,16 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
   ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.font = "900 26px ui-rounded, system-ui, sans-serif";
   ctx.fillStyle = place <= 3 ? "#2a1a00" : "#fff"; ctx.fillText(ordinal(place), 0, 2);
   ctx.restore(); ctx.textBaseline = "top";
+  // hits that wear off: a ring around the badge for the time left, dizzy outside slow, with its icon where it ends
+  [["dizzy", "#7cf07c", "🌿", 44], ["slow", "#fff8ec", "🥛", 38]].forEach(([k, color, icon, rad]) => {
+    if (!(r[k] > 0)) return;
+    const end = -Math.PI / 2 + Math.min(1, r[k] / EFFECT[k]) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(48, 46, rad, -Math.PI / 2, end);
+    ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.stroke(); ctx.lineCap = "butt";
+    ctx.font = "16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(icon, 48 + Math.cos(end) * rad, 46 + Math.sin(end) * rad);
+    ctx.textBaseline = "top";
+  });
   const lap = Math.min(r.lap + 1, LAPS);
   text(lap === LAPS ? "FINAL LAP" : `Lap ${lap}/${LAPS}`, 90, 22, 17, lap === LAPS ? "#ffd23f" : "#fff");
   text(fmt(Math.max(0, r.done ?? w.t)), 90, 44, 15);

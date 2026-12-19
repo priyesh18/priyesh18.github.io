@@ -9,18 +9,21 @@ export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
 const RESPAWN = 1.5;
 export const BOX_RESPAWN = 2;
 
+// How long hits last, in seconds: the sim, the HUD's timer ring and the How to play tips all read these.
+export const EFFECT = { laser: 2, dizzy: 3, slow: 2 };
+
 // name, icon, and the tip the How to play guide shows
 export const POWERS = {
-  zoomies: ["Zoomies", "⚡", "A burst of speed for 3 seconds."],
-  nine: ["Nine Lives", "💗", "Shields you from the next hit, for up to 8 seconds."],
-  cucumber: ["Cucumber", "🥒", "Drops behind you. Cats that run into it leap in fright."],
-  milk: ["Spilled Milk", "🥛", "You leave a trail of milk for 4 seconds that slows the cats behind."],
+  zoomies: ["Zoomies", "⚡", "A burst of speed for 3 s."],
+  nine: ["Nine Lives", "💗", "Blocks the next hit, for up to 8 s."],
+  cucumber: ["Cucumber", "🥒", "Dropped behind you: cats who hit it leap in fright."],
+  milk: ["Spilled Milk", "🥛", "A 4 s trail of milk that slows the cats behind."],
   knock: ["Knock It Off", "🪴", "A flower pot falls on the cat just ahead."],
-  laser: ["Laser Pointer", "🔴", "The leader chases a red dot backwards until they mash JUMP."],
-  catnip: ["Catnip Cloud", "🌿", "Leaves a cloud that makes cats who run through it dizzy."],
-  yarn: ["Yarn Ball", "🧶", "Rolls ahead and tangles a cat. Bounces off walls, so mind it doesn't come back."],
-  pigeon: ["Pigeon Ride", "🐦", "A pigeon flies you over everything for 2 seconds."],
-  sits: ["If I Fits I Sits", "📦", "Hop in a box on wheels that chases down the cat ahead."],
+  laser: ["Laser Pointer", "🔴", `The leader runs backwards after a red dot for ${EFFECT.laser} s. Tap JUMP 3× to break free.`],
+  catnip: ["Catnip Cloud", "🌿", "A cloud that makes cats running through it dizzy."],
+  yarn: ["Yarn Ball", "🧶", "Rolls ahead and tangles a cat. Bounces off walls!"],
+  pigeon: ["Pigeon Ride", "🐦", "A pigeon flies you over everything for 2 s."],
+  sits: ["If I Fits I Sits", "📦", "A box on wheels that chases down the cat ahead."],
 };
 
 // Solo races pause when you can't see them (tab hidden, phone in portrait). Online races can't: others keep racing.
@@ -112,9 +115,9 @@ export function hit(w, r, kind, by = null) {
     case "scared": Object.assign(r, { stun: 0.9, vy: -520, vx: -200, ground: false }); break;
     case "pot": Object.assign(r, { stun: 1.1, vx: 0 }); break;
     case "tangled": Object.assign(r, { stun: 1, slow: 1.5, vx: 0 }); break;
-    case "dizzy": r.dizzy = 3; break;
-    case "slow": r.slow = 2; break;
-    case "laser": Object.assign(r, { laser: 2, laserTaps: 0 }); break;
+    case "dizzy": r.dizzy = EFFECT.dizzy; break;
+    case "slow": r.slow = EFFECT.slow; break;
+    case "laser": Object.assign(r, { laser: EFFECT.laser, laserTaps: 0 }); break;
   }
   r.immune = 0.6;
   ev(w, { type: "hit", i: r.i, kind, by });
