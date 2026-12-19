@@ -9,11 +9,22 @@ export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
 const RESPAWN = 1.5;
 export const BOX_RESPAWN = 2;
 
+// name, icon, and the tip the How to play guide shows
 export const POWERS = {
-  zoomies: ["Zoomies", "⚡"], nine: ["Nine Lives", "💗"], cucumber: ["Cucumber", "🥒"], milk: ["Spilled Milk", "🥛"],
-  knock: ["Knock It Off", "🪴"], laser: ["Laser Pointer", "🔴"], catnip: ["Catnip Cloud", "🌿"], yarn: ["Yarn Ball", "🧶"],
-  pigeon: ["Pigeon Ride", "🐦"], sits: ["If I Fits I Sits", "📦"],
+  zoomies: ["Zoomies", "⚡", "A burst of speed for 3 seconds."],
+  nine: ["Nine Lives", "💗", "Shields you from the next hit, for up to 8 seconds."],
+  cucumber: ["Cucumber", "🥒", "Drops behind you. Cats that run into it leap in fright."],
+  milk: ["Spilled Milk", "🥛", "You leave a trail of milk for 4 seconds that slows the cats behind."],
+  knock: ["Knock It Off", "🪴", "A flower pot falls on the cat just ahead."],
+  laser: ["Laser Pointer", "🔴", "The leader chases a red dot backwards until they mash JUMP."],
+  catnip: ["Catnip Cloud", "🌿", "Leaves a cloud that makes cats who run through it dizzy."],
+  yarn: ["Yarn Ball", "🧶", "Rolls ahead and tangles a cat. Bounces off walls, so mind it doesn't come back."],
+  pigeon: ["Pigeon Ride", "🐦", "A pigeon flies you over everything for 2 seconds."],
+  sits: ["If I Fits I Sits", "📦", "Hop in a box on wheels that chases down the cat ahead."],
 };
+
+// Solo races pause when you can't see them (tab hidden, phone in portrait). Online races can't: others keep racing.
+export const autoPauses = (net, hidden, portrait) => !net && (hidden || portrait);
 // Item odds by place (1st..4th): the leader mostly gets defence, the back of the pack gets the strong stuff.
 export const ODDS = [
   { nine: 25, cucumber: 30, milk: 25, yarn: 10, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them

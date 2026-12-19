@@ -1,5 +1,5 @@
 import { PARIS, ROWS } from "./tracks.js";
-import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
+import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
@@ -51,6 +51,7 @@ const pickCat = (i) => { catChoice = i; store.set("zoomies-cat", i); };
 function toMenu(error = "") {
   cancelAnimationFrame(raf); stopMusic();
   view.style.filter = "";
+  $("pause").hidden = $("netBadge").hidden = true;
   show("menu");
   const b = store.get("zoomies-best");
   const medalOf = Object.values(MEDALS).find((m) => m.rank === b?.medal);
@@ -70,7 +71,11 @@ function startWorld(world, slot) {
   stopMusic(); setTempo(1);
   if (w.t >= 0) startMusic(); // joined a race already running
   show("game");
+  $("pause").hidden = $("netBadge").hidden = true;
+  $("pauseBtn").textContent = online ? "🚪" : "⏸";
+  $("pauseBtn").setAttribute("aria-label", online ? "Leave race" : "Pause");
   resize();
+  if (autoPauses(w.net, document.hidden, portrait.matches)) pause(); // started in portrait or a hidden tab: wait for the player
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 
@@ -79,6 +84,32 @@ function startSolo() {
   const others = CATS.map((_, i) => i).filter((i) => i !== catChoice).sort(() => Math.random() - 0.5).slice(0, 3);
   startWorld(newWorld(PARIS, [catChoice, ...others], (Math.random() * 2 ** 32) >>> 0, 0), 0);
 }
+
+// ---- pause (solo) and leave (online). Online the race runs on behind the overlay: the others keep racing.
+const portrait = matchMedia("(orientation: portrait) and (pointer: coarse)");
+const paused = () => !$("pause").hidden;
+const racing = () => w && !$("game").hidden && $("results").hidden && !ended;
+function pause() {
+  if (!racing() || paused()) return;
+  jumpHeld = false;
+  if (!online) { cancelAnimationFrame(raf); stopMusic(); }
+  $("pauseTitle").textContent = online ? "Leave the race?" : "Paused";
+  $("pauseSub").textContent = online ? "A bot finishes it for you." : "";
+  $("resume").textContent = online ? "Keep racing" : "▶ Resume";
+  $("restart").hidden = !!online;
+  $("quit").textContent = online ? "🚪 Leave race" : "🏠 Main menu";
+  $("pause").hidden = false;
+  $("resume").focus();
+}
+function resume() {
+  if (!paused()) return;
+  $("pause").hidden = true;
+  if (online || !racing()) return;
+  if (w.t >= 0) startMusic();
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+}
+const autoPause = () => { if (w && autoPauses(w.net, document.hidden, portrait.matches)) pause(); };
+portrait.addEventListener("change", autoPause);
 
 const HIT_TEXT = {
   scared: "🥒 EEK! A cucumber!", slow: "🥛 Slippery milk!", dizzy: "🌿 Catnip… whoa",
@@ -240,6 +271,7 @@ function results() {
 
 function showResults() {
   const r = w.runners[me], room = online?.room;
+  $("pause").hidden = true;
   const rows = online && room?.slots
     ? room.slots.map((s, i) => ({ i, name: s.bot ? `${CATS[s.cat].name} (bot)` : s.name ?? "?", done: s.done, progress: s.progress, place: s.place }))
     : w.runners.map((o) => ({ i: o.i, name: CATS[o.cat].name, done: o.done, progress: Math.max(0, o.x) / (LAPS * w.W), place: o.place }));
@@ -262,7 +294,6 @@ function showResults() {
   const host = !online || room?.host === PID;
   $("again").disabled = !host || !over;
   $("again").textContent = !online ? "Race again" : host ? (over ? "Race again" : "Waiting for everyone…") : "Waiting for the host…";
-  $("toMenu").textContent = online ? "Leave room" : "Change cat";
   if (!$("results").hidden) return;
   $("results").hidden = false;
   if (!$("again").disabled) $("again").focus();
@@ -307,7 +338,11 @@ function connect() {
   const o = online;
   o.sock = openSocket(`/room/${o.code}`, onRoomMsg, () => {
     // Phones drop sockets when they sleep: keep coming back with the same id until we leave.
-    if (online === o && !o.refused) setTimeout(() => online === o && connect(), 1500);
+    if (online === o && !o.refused) {
+      $("netBadge").hidden = false;
+      if (!$("lobby").hidden) $("lobbyStatus").textContent = "Reconnecting…";
+      setTimeout(() => online === o && connect(), 1500);
+    }
   });
   o.sock.ws.onopen = () => o.sock.send({ type: "join", id: PID, name: myName(), cat: catChoice, ...o.extra });
 }
@@ -317,12 +352,14 @@ function leaveRoom() {
   online.sock?.send({ type: "leave" });
   online.sock?.close();
   online = null;
+  $("netBadge").hidden = true;
   history.replaceState(null, "", location.pathname + location.search);
 }
 
 function onRoomMsg(msg) {
   const o = online;
   if (!o) return;
+  if (msg.type === "state" || msg.type === "you") $("netBadge").hidden = true;
   if (msg.type === "error") {
     if (!o.room) { o.refused = true; leaveRoom(); return toMenu(msg.error); } // our join was turned away
     if (!$("lobby").hidden) $("lobbyStatus").textContent = msg.error;
@@ -421,12 +458,15 @@ const press = (el, down, up) => {
 press($("jump"), () => { jumpHeld = jumpTap = true; }, () => { jumpHeld = false; });
 press($("power"), () => { fireTap = true; });
 addEventListener("keydown", (e) => {
-  if ($("game").hidden || !$("results").hidden) return;
+  if (e.code === "Escape" && !$("guide").hidden) return ($("guide").hidden = true);
+  if (e.code === "Escape" && !$("results").hidden) return $("toMenu").click();
+  if (["Escape", "KeyP"].includes(e.code) && !$("game").hidden && $("results").hidden) { e.preventDefault(); return paused() ? resume() : pause(); }
+  if ($("game").hidden || !$("results").hidden || paused()) return;
   if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); if (!e.repeat) jumpHeld = jumpTap = true; }
   if (["Enter", "KeyX", "ShiftRight", "ArrowRight"].includes(e.code)) { e.preventDefault(); if (!e.repeat) fireTap = true; }
 });
 addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) jumpHeld = false; });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) last = performance.now(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) last = performance.now(); autoPause(); });
 
 // sound can only start from a tap or key press
 addEventListener("pointerdown", unlock, true);
@@ -462,6 +502,19 @@ $("share").onclick = share;
 $("cancelSearch").onclick = () => { cancelSearch(); toMenu(); };
 $("again").onclick = () => (online ? online.sock.send({ type: "rematch" }) : startSolo());
 $("toMenu").onclick = () => { leaveRoom(); toMenu(); };
+$("pauseBtn").onclick = pause;
+$("resume").onclick = resume;
+$("restart").onclick = startSolo;
+$("quit").onclick = () => { leaveRoom(); toMenu(); };
+$("howTo").onclick = () => {
+  $("tips").replaceChildren(...Object.values(POWERS).map(([name, icon, tip]) => {
+    const li = document.createElement("li"), icn = document.createElement("span"), txt = document.createElement("div"), b = document.createElement("b");
+    icn.textContent = icon; b.textContent = name; txt.append(b, tip); li.append(icn, txt);
+    return li;
+  }));
+  $("guide").hidden = false; $("closeGuide").focus();
+};
+$("closeGuide").onclick = () => { $("guide").hidden = true; $("howTo").focus(); };
 
 const linked = location.hash.match(/^#room=([A-Z0-9]{4,12})$/i)?.[1];
 if (linked) joinRoom(linked.toUpperCase()); else toMenu();

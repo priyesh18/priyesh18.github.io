@@ -24,12 +24,13 @@
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
-  #menu, #results, #lobby, #search {
+  #menu, #results, #lobby, #search, #pause, #guide {
     position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg);
   }
-  #results { background: rgba(28, 20, 56, .82); backdrop-filter: blur(4px); }
+  #results, #pause, #guide { z-index: 2; }
+  #results, #pause { background: rgba(28, 20, 56, .82); backdrop-filter: blur(4px); }
   .panel { width: min(760px, 100%); display: grid; gap: 12px; }
   h1 { margin: 0; font-size: clamp(30px, 6vh, 46px); letter-spacing: -.02em; }
   h1 span { color: var(--accent); }
@@ -49,6 +50,12 @@
   #game { position: fixed; inset: 0; }
   .mute { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(30,20,60,.35); font-size: 20px; padding: 0; }
   #music { right: calc(max(12px, env(safe-area-inset-right)) + 52px); }
+  #pauseBtn { right: calc(max(12px, env(safe-area-inset-right)) + 104px); }
+  #netBadge { position: absolute; top: max(44px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--hot); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 800; pointer-events: none; }
+  .tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+  .tips li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+  .tips li span { font-size: 22px; flex: none; }
+  .tips b { display: block; }
   .mute.off { opacity: .4; text-decoration: line-through; }
   .mute.inline { position: static; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -131,14 +138,16 @@
       </form>
     </div>
     <p class="err" id="menuErr" role="alert"></p>
-    <span class="best">Jump: Space or the left button · Power-up: Enter or the right button · Empty seats get bots</span>
+    <div class="row"><button class="ghost" id="howTo">❓ How to play</button><span class="best">Jump: Space or the left button · Power-up: Enter or the right button · Pause: Esc</span></div>
   </div>
 </section>
 
 <section id="game" hidden>
   <canvas id="view" aria-label="The race"></canvas>
+  <button class="mute" id="pauseBtn" aria-label="Pause">⏸</button>
   <button class="mute" id="music" aria-label="Turn music off">🎵</button>
   <button class="mute" id="mute" aria-label="Turn sound off">🔊</button>
+  <div id="netBadge" role="status" hidden>Reconnecting…</div>
   <button class="pad" id="jump" aria-label="Jump">JUMP</button>
   <button class="pad" id="power" aria-label="Use power-up" disabled><span class="icon" id="powerIcon"></span><span id="powerName">empty</span></button>
 </section>
@@ -167,6 +176,27 @@
   </div>
 </section>
 
+<section id="pause" hidden aria-label="Paused">
+  <div class="panel" style="text-align:center; justify-items:center">
+    <h1 id="pauseTitle">Paused</h1>
+    <p class="sub" id="pauseSub"></p>
+    <div class="row" style="justify-content:center">
+      <button class="big" id="resume">▶ Resume</button>
+      <button class="ghost" id="restart">↻ Restart race</button>
+      <button class="ghost" id="quit">🏠 Main menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="guide" hidden aria-label="How to play">
+  <div class="panel">
+    <h1>How to <span>play</span></h1>
+    <p class="sub">Run 2 laps over the rooftops of Paris. Tap JUMP to hop gaps and walls: a fall puts you back a little. Run through a ❓ box to grab a power-up, then tap the right button to use it. The further back you are, the better the power-ups you get.</p>
+    <ul class="tips" id="tips"></ul>
+    <div class="row"><button class="big" id="closeGuide">Got it</button></div>
+  </div>
+</section>
+
 <section id="results" hidden aria-live="polite">
   <div class="panel">
     <h1 id="resultTitle"></h1>
@@ -175,7 +205,7 @@
     <table id="standings"></table>
     <div class="row">
       <button class="big" id="again">Race again</button>
-      <button class="ghost" id="toMenu">Change cat</button>
+      <button class="ghost" id="toMenu">🏠 Main menu</button>
     </div>
   </div>
 </section>
