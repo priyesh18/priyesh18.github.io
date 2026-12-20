@@ -126,6 +126,8 @@ export function hit(w, r, kind, by = null) {
 }
 
 // The cat a targeted power-up goes after. Online the server picks it, so every machine agrees.
+// Power-ups that need a target. Online the server picks it, so these wait for the server; the rest act at once.
+export const AIMED = new Set(["laser", "sits", "knock"]);
 export const targetOf = (w, r, kind) => (kind === "laser" ? leader(w, r) : kind === "sits" || kind === "knock" ? ahead(w, r) : null);
 
 // target: a runner index, null for none, or undefined to pick here.
@@ -190,11 +192,13 @@ function control(w, r, inp) {
   if (pressed("fire") && r.held && r.done == null) {
     const k = r.held;
     r.held = null;
-    if (w.net) ev(w, { type: "fire", i: r.i }); // the server rolls targets and tells everyone, us included
-    else use(w, r, k);
+    if (!w.net) use(w, r, k);
+    else if (AIMED.has(k)) ev(w, { type: "fire", i: r.i }); // the server picks the target and tells everyone, us included
+    else { use(w, r, k); ev(w, { type: "fire", i: r.i, local: true }); } // no target: act now, the server tells the rest
   }
 
   if (pressed("jump")) {
+    if (w.net && !r.remote && !r.bot) ev(w, { type: "press", i: r.i, t: Math.round(w.t * 1000) }); // other phones replay it
     if (r.laser > 0) { if (++r.laserTaps >= 3) r.laser = 0; } // mash jump to stop chasing the dot
     else r.buffer = 0.1;
   }
@@ -397,12 +401,12 @@ function jumpAhead(w, r, also = () => false) {
 }
 
 // One step of a cat that another machine runs, so it keeps moving between network updates. No events: the
-// owner's machine reports what really happened.
-export function coast(w, r) {
+// owner's machine reports what really happened. jump: the owner's real input this step if known, else a guess.
+export function coast(w, r, jump) {
   if (r.dead > 0 || r.done != null) return; // wait for an update to say where it came back
   const events = w.events;
   w.events = [];
-  control(w, r, { jump: jumpAhead(w, r) });
+  control(w, r, { jump: jump ?? jumpAhead(w, r) });
   move(w, r);
   w.events = events;
 }

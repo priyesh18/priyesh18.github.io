@@ -3,7 +3,7 @@ import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
-import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg } from "./net.js";
+import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -24,7 +24,8 @@ let fx = createFx(), rouletteUntil = 0;
 let hud = {}, shownPlace = 0, placeCand = 0, placeCandAt = 0, lastCount = null, zoom = 1, slowUntil = 0, cleared = new Set();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)"); // no shake, flashes or colour wobble
 
-// online: { code, sock, room, round, bufs, extra, refused, builtAt } while we're in a room; search: the quick-play queue.
+// online: { code, sock, room, round, bufs, extra, refused, builtAt, pings, offset } while we're in a room (pings: clock
+// samples, offset: the room's clock minus ours, ms); search: the quick-play queue.
 let online = null, search = null;
 
 // ---- cat pickers
@@ -121,7 +122,6 @@ const banner = (text, color) => { banners.push({ text, color, until: performance
 const nameOf = (i) => w.names?.[i] ?? CATS[w.runners[i].cat].name;
 
 function events(now) {
-  if (online) outgoing(w, me, online.sock.send);
   fxEvents(fx, w, me);
   const meR = w.runners[me], near = (e) => e.i != null && Math.abs(w.runners[e.i].x - meR.x) < 700;
   for (const e of w.events) {
@@ -179,11 +179,13 @@ function frame(now) {
   let dt = Math.min(0.1, (now - last) / 1000); // a long pause doesn't fast-forward the race
   if (now < slowUntil && !reduceMotion.matches) dt *= 0.3; // solo finish in slow motion
   acc += dt; last = now;
+  if (online) acc = steer(w.t, raceClock(online.offset, online.room?.startAt, now), acc); // stay on the room's race clock
   while (acc >= DT) {
     const input = { jump: jumpHeld || jumpTap, fire: fireTap };
     jumpTap = fireTap = false; // a tap shorter than one tick still counts once
     if (online) stepRemotes(w, me, online.bufs, now);
     step(w, inputsFor(w, input));
+    if (online) outgoing(w, me, online.sock.send); // jumps and power-ups go out before the position after them
     if (online && w.t >= 0 && ++steps % 3 === 0 && w.runners[me].done == null) online.sock.send(posMsg(w, me)); // 20 a second, like the bots
     acc -= DT;
   }
@@ -349,7 +351,7 @@ const myName = () => store.get("zoomies-name") ?? "";
 
 function joinRoom(code, extra = {}) {
   leaveRoom();
-  online = { code, sock: null, room: null, round: 0, bufs: [[], [], [], []], extra, refused: false, builtAt: 0 };
+  online = { code, sock: null, room: null, round: 0, bufs: [[], [], [], []], extra, refused: false, builtAt: 0, pings: [], offset: null };
   history.replaceState(null, "", `#room=${code}`);
   renderLobby("Connecting…");
   connect();
@@ -365,8 +367,14 @@ function connect() {
       setTimeout(() => online === o && connect(), 1500);
     }
   });
-  o.sock.ws.onopen = () => o.sock.send({ type: "join", id: PID, name: myName(), cat: catChoice, ...o.extra });
+  o.sock.ws.onopen = () => {
+    o.sock.send({ type: "join", id: PID, name: myName(), cat: catChoice, ...o.extra });
+    for (let k = 0; k < 5; k++) setTimeout(() => ping(o), k * 150); // a few quick samples to sync the clock
+  };
 }
+
+const ping = (o) => o.sock?.send({ type: "ping", c: performance.now() });
+setInterval(() => online && ping(online), 2000); // networks change: keep the clock sample fresh
 
 function leaveRoom() {
   if (!online) return;
@@ -381,6 +389,12 @@ function onRoomMsg(msg) {
   const o = online;
   if (!o) return;
   if (msg.type === "state" || msg.type === "you") $("netBadge").hidden = true;
+  if (msg.type === "pong") {
+    o.pings.push({ sent: msg.c, recv: performance.now(), server: msg.s });
+    if (o.pings.length > 8) o.pings.shift();
+    o.offset = clockOffset(o.pings);
+    return;
+  }
   if (msg.type === "error") {
     if (!o.room) { o.refused = true; leaveRoom(); return toMenu(msg.error); } // our join was turned away
     if (!$("lobby").hidden) $("lobbyStatus").textContent = msg.error;
@@ -414,7 +428,7 @@ function onRoomMsg(msg) {
 function buildRace(st, slot) {
   const world = makeRemote(newWorld(PARIS, st.slots.map((s) => s.cat), st.seed, slot), [0, 1, 2, 3].filter((i) => i !== slot));
   world.net = true;
-  world.t = -st.startIn / 1000;
+  world.t = raceClock(online.offset, st.startAt, performance.now()) ?? -st.startIn / 1000; // synced: every phone says GO together
   world.names = st.slots.map((s) => (s.bot ? `${CATS[s.cat].name} 🤖` : s.name));
   Object.assign(online, { round: st.round, bufs: [[], [], [], []], builtAt: performance.now() });
   startWorld(world, slot);
