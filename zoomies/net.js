@@ -166,7 +166,7 @@ export function outgoing(w, me, send) {
     if (e.type === "claim") send({ type: "claim", b: e.b });
     if (e.type === "fire") send({ type: "use", ...(e.local && { local: true }) });
     if (e.type === "finish") send({ type: "finish" });
-    if (e.type === "hit" || e.type === "block" || e.type === "fall") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null, ...(e.by != null && { by: e.by }) } });
+    if (e.type === "hit" || e.type === "block") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null, ...(e.by != null && { by: e.by }) } });
   }
 }
 export const posMsg = (w, me) => ({ type: "pos", t: Math.round(w.t * 1000), s: snap(w.runners[me]) });

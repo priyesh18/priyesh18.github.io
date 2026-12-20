@@ -134,14 +134,13 @@ function events(now) {
     if (e.type === "use" && (mine || near(e))) sfx("use");
     if (e.type === "hit" && (mine || near(e))) sfx(e.kind);
     if (e.type === "block" && (mine || near(e))) sfx("block");
-    if (mine && e.type === "fall") sfx("fall");
+    if (mine && e.type === "bounce") sfx("boing");
     if (mine && e.type === "backfire") { sfx("backfire"); banner("🧶 Your yarn bounced back!", "#ff9ec4"); }
     if (mine && e.type === "finish") { sfx("finish"); stopMusic(); if (!online) slowUntil = now + 1000; }
     if (e.type === "twist") banner("🧺 The clothesline snapped! Zipline open over the Seine", "#ffd23f");
     if (e.type === "hit" && mine) banner(HIT_TEXT[e.kind] ?? "Ouch!", "#ff8a8a");
     if (e.type === "block" && mine) banner("💗 Nine Lives saved you!", "#ff9ec4");
     if (e.type === "use" && !mine && e.target === me) banner(`${POWERS[e.kind][1]} ${nameOf(e.i)} got you with ${POWERS[e.kind][0]}`, "#ffb3b3");
-    if (e.type === "fall" && mine) banner("Oops! Back on the roof…");
     if (e.type === "finish" && mine && !online) banner(`🏁 Finished ${ordinal(w.runners[me].place)}!`, "#ffd23f");
     if (e.type === "finish" && mine && online) banner("🏁 Home!", "#ffd23f");
   }
@@ -324,7 +323,7 @@ function showResults() {
 
 // The medal stamps in, then the three stars one by one (the ones you missed stay grey, so you know what to aim for).
 const MEDALS = { gold: { icon: "🥇", name: "Gold", rank: 3 }, silver: { icon: "🥈", name: "Silver", rank: 2 }, bronze: { icon: "🥉", name: "Bronze", rank: 1 } };
-const STARS = ["1st place", "No falls", "2+ hits"];
+const STARS = ["1st place", "Dominated", "2+ hits"];
 function showMedal(r) {
   const box = $("medal");
   if (!r.medal) return box.replaceChildren();

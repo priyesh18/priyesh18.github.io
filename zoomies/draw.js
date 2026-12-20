@@ -201,6 +201,14 @@ function arc(ctx, x0) {
   ctx.restore();
 }
 
+// A river boat across the Seine's 3-tile gap: its striped canopy is what a cat bounces off.
+function boat(ctx, x) {
+  const y = ROWS * T - 22;
+  ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.moveTo(x - 4, y + 10); ctx.lineTo(x + 3 * T + 4, y + 10); ctx.lineTo(x + 3 * T - 6, y + 24); ctx.lineTo(x + 6, y + 24); ctx.fill();
+  for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? "#f6efe3" : "#2f6fd6"; ctx.fillRect(x + k * 8, y, 8, 8); }
+  ctx.fillStyle = "#2b2f3d"; ctx.fillRect(x, y, 3 * T, 2);
+}
+
 function drawTile(ctx, w, ch, c, r, x, y, stone) {
   const above = tile(w, c, r - 1);
   if (ch === "#") {
@@ -256,11 +264,11 @@ export function drawWorld(ctx, w, me, camX, viewW, alpha, now) {
     if (d.kind === "eiffel") eiffel(ctx, x0 + 17 * T, 9 * T);
     if (d.kind === "cathedral") cathedral(ctx, x0);
     if (d.kind === "arc") arc(ctx, x0);
-    if (d.kind === "seine") { ctx.fillStyle = "#3a78b8"; ctx.fillRect(x0 + 14 * T, 10.4 * T, 3 * T, 2 * T); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(x0 + 14 * T + ((now / 20) % 30), 10.6 * T, 20, 2); }
+    if (d.kind === "seine") { ctx.fillStyle = "#3a78b8"; ctx.fillRect(x0 + 14 * T, 10.4 * T, 3 * T, 2 * T); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(x0 + 14 * T + ((now / 20) % 30), 10.6 * T, 20, 2); boat(ctx, x0 + 14 * T); }
   }
 
   // tiles
-  const cathedralAt = w.track.decos.find((d) => d.kind === "cathedral");
+  const cathedralAt = w.track.decos.find((d) => d.kind === "cathedral"), seineAt = w.track.decos.find((d) => d.kind === "seine");
   for (let c = Math.floor(camX / T) - 1; c <= Math.ceil((camX + viewW) / T); c++) {
     const lc = ((c % w.track.cols) + w.track.cols) % w.track.cols;
     const stone = cathedralAt && lc >= cathedralAt.c + 10 && lc < cathedralAt.c + 22;
@@ -269,6 +277,8 @@ export function drawWorld(ctx, w, me, camX, viewW, alpha, now) {
       if (ch === ".") continue;
       drawTile(ctx, w, ch, c, r, c * T, r * T, stone);
     }
+    const river = seineAt && lc >= seineAt.c + 14 && lc < seineAt.c + 17; // the Seine has a boat instead
+    if (tile(w, c, ROWS - 1) === "." && !river) drawTile(ctx, w, "=", c, ROWS - 1, c * T, ROWS * T - 22); // a gap's bouncy awning
     if (lc === 0) { // start / finish line
       for (let k = 0; k < 18; k++) { ctx.fillStyle = k % 2 ? "#111" : "#fff"; ctx.fillRect(c * T + (k % 2) * 5, 4 * T + k * 9.5, 5, 9.5); ctx.fillRect(c * T + ((k + 1) % 2) * 5, 4 * T + k * 9.5, 5, 9.5); }
       ctx.fillStyle = "#d64545"; ctx.fillRect(c * T - 2, 3 * T, 14, 12);

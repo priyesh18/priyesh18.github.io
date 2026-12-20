@@ -6,11 +6,11 @@ import { ROWS } from "./tracks.js";
 
 export const T = 32, DT = 1 / 60, LAPS = 2, CAT_W = 30, CAT_H = 26;
 export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
-const RESPAWN = 1.5;
+const BOUNCE = 900; // the awning at the bottom of a gap throws a cat this fast back up, clear of the roofs
 export const BOX_RESPAWN = 2;
 
 // How long hits last, in seconds: the sim, the HUD's timer ring and the How to play tips all read these.
-export const EFFECT = { laser: 2, dizzy: 3, slow: 2 };
+export const EFFECT = { laser: 2, dizzy: 3.75, slow: 2.5 };
 
 // name, icon, and the tip the How to play guide shows
 export const POWERS = {
@@ -32,8 +32,8 @@ export const autoPauses = (net, hidden, portrait) => !net && (hidden || portrait
 export const ODDS = [
   { nine: 25, cucumber: 30, milk: 25, yarn: 10, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them
   { cucumber: 20, knock: 16, milk: 16, nine: 14, catnip: 14, yarn: 11, zoomies: 9 },
-  { zoomies: 15, knock: 15, pigeon: 15, laser: 14, sits: 14, catnip: 11, yarn: 10, cucumber: 6 },
-  { zoomies: 18, pigeon: 21, sits: 19, laser: 17, knock: 15, yarn: 6, catnip: 4 },
+  { zoomies: 14, knock: 15, pigeon: 18, laser: 14, sits: 13, catnip: 10, yarn: 10, cucumber: 6 },
+  { zoomies: 17, pigeon: 24, sits: 18, laser: 17, knock: 15, yarn: 6, catnip: 3 },
 ];
 
 export const SHIELD = 8; // Nine Lives fades after this many seconds
@@ -57,7 +57,7 @@ export function newWorld(track, cats, seed = 1, player = 0) {
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
-      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, safeX: x, lap: 0, lapStart: 0, laps: [], done: null, place: 0, falls: 0, landed: 0,
+      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, ledFor: 0, dominated: false, landed: 0,
       onZip: false, mem: {}, remote: false, claiming: 0, ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
   };
@@ -103,7 +103,7 @@ export function roll(w, r) {
 
 // ---- end of race: a medal for the time (from the bots' spread: median ~97 s, fastest ~86 s) and three stars.
 export const medal = (time) => (time == null ? null : time <= 88 ? "gold" : time <= 96 ? "silver" : "bronze");
-export const stars = (r, place) => [place === 1, !r.falls, r.landed >= 2]; // 1st, no falls, 2+ hits landed
+export const stars = (r, place) => [place === 1, r.dominated, r.landed >= 2]; // 1st, led 90% of a lap, 2+ hits landed
 
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
 // by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
@@ -111,10 +111,10 @@ export function hit(w, r, kind, by = null) {
   if (r.remote || r.dead > 0 || r.done != null || r.immune > 0) return false;
   if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
   switch (kind) {
-    case "bump": Object.assign(r, { stun: 0.45, vy: -320, vx: 60, ground: false }); break;
-    case "scared": Object.assign(r, { stun: 0.9, vy: -520, vx: -200, ground: false }); break;
-    case "pot": Object.assign(r, { stun: 1.1, vx: 0 }); break;
-    case "tangled": Object.assign(r, { stun: 1, slow: 1.5, vx: 0 }); break;
+    case "bump": Object.assign(r, { stun: 0.55, vy: -320, vx: 60, ground: false }); break;
+    case "scared": Object.assign(r, { stun: 1.1, vy: -520, vx: -200, ground: false }); break;
+    case "pot": Object.assign(r, { stun: 1.4, vx: 0 }); break;
+    case "tangled": Object.assign(r, { stun: 1.25, slow: 1.9, vx: 0 }); break;
     case "dizzy": r.dizzy = EFFECT.dizzy; break;
     case "slow": r.slow = EFFECT.slow; break;
     case "laser": Object.assign(r, { laser: EFFECT.laser, laserTaps: 0 }); break;
@@ -176,7 +176,7 @@ function spill(w, r, remote) {
 function control(w, r, inp) {
   const was = r.prev, pressed = (k) => inp[k] && !was[k];
   r.prev = { jump: !!inp.jump, fire: !!inp.fire };
-  if (r.dead > 0) { if ((r.dead -= DT) <= 0) respawn(w, r); return; }
+  if (r.dead > 0) return;
   for (const k of TIMERS) if (r[k] > 0) r[k] = Math.max(0, r[k] - DT);
   if (r.pigeon > 0 && (r.pigeon -= DT) <= 0) {
     if (!groundBelow(w, r) && r.pigeonExtra < 1) { r.pigeon = DT; r.pigeonExtra += DT; } // don't drop a cat into a pit
@@ -269,23 +269,10 @@ function move(w, r) {
 
   const under = tile(w, Math.floor((r.x + CAT_W / 2) / T), Math.floor((r.y + CAT_H) / T));
   r.onZip = r.ground && under === "z";
-  if (r.ground && solid(under)) r.safeX = r.x;
-  if (r.y > ROWS * T + 60) { // fell off the rooftops
-    Object.assign(r, { dead: RESPAWN, vx: 0, vy: 0, zoom: 0, milk: 0, laser: 0, stun: 0, dizzy: 0, slow: 0 });
-    r.falls++;
-    ev(w, { type: "fall", i: r.i });
-  }
-}
-
-// Back on the last solid rooftop, a few tiles before where it was, so there's room to jump the gap again.
-function respawn(w, r) {
-  const start = Math.floor(r.safeX / T) - 3;
-  for (let c = start; c > start - 40; c--) {
-    const row = [...Array(ROWS).keys()].find((k) => solid(tile(w, c, k)));
-    if (row != null && !solid(tile(w, c, row - 1))) {
-      Object.assign(r, { x: c * T + 1, y: row * T - CAT_H, px: c * T + 1, py: row * T - CAT_H, vx: 0, vy: 0, dead: 0, immune: 1.2, ground: true });
-      return;
-    }
+  if (r.ground) r.runVx = r.vx;
+  if (r.vy > 0 && r.y + CAT_H >= ROWS * T - 16) { // missed a jump: the awning in the gap bounces it back out, at its old speed
+    Object.assign(r, { vy: -BOUNCE, vx: r.stun || r.laser ? r.vx : r.runVx });
+    ev(w, { type: "bounce", i: r.i });
   }
 }
 
@@ -317,7 +304,7 @@ function entities(w) {
         break;
       }
       case "milk":
-        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, 2); else hit(w, r, "slow", e.owner); }
+        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, EFFECT.slow); else hit(w, r, "slow", e.owner); }
         break;
       case "catnip":
         for (const r of others(e)) if (!r.dizzy && Math.hypot(r.x + CAT_W / 2 - e.x, r.y + CAT_H / 2 - e.y) < e.rad) hit(w, r, "dizzy", e.owner);
@@ -355,11 +342,18 @@ function contacts(w) {
   }
 }
 
+// Dominated: 1st for at least 90% of a lap, so a brief overtake doesn't spoil it.
+function lapLed(w, r) {
+  if (r.ledFor >= 0.9 * (w.t - r.lapStart)) r.dominated = true;
+  r.ledFor = 0;
+}
+
 function laps(w, r) {
   if (r.done != null) return;
   const lap = Math.floor(r.x / w.W);
-  if (lap > r.lap) { r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
-  if (r.x >= LAPS * w.W) { r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }
+  if (lap > r.lap) { lapLed(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
+  if (placeOf(w, r) === 1) r.ledFor += DT;
+  if (r.x >= LAPS * w.W) { lapLed(w, r); r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }
 }
 
 // A gap or wall just ahead: bots and the wheeled box both jump it.
