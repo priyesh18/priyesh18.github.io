@@ -1,6 +1,6 @@
 // Everything on the canvas is drawn here from shapes: no image files. World units are pixels at 32 px per tile.
 import { ROWS } from "./tracks.js";
-import { T, CAT_W, CAT_H, LAPS, POWERS, EFFECT, TAUNTS, tile, placeOf } from "./sim.js";
+import { T, CAT_W, CAT_H, LAPS, POWERS, EFFECT, tile, placeOf } from "./sim.js";
 
 const OUT = "#1d1530";
 export const CATS = [
@@ -431,86 +431,7 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
     text(b.text, 0, 0, 19, b.color ?? "#fff", "center"); ctx.restore();
   });
 
-  (hud.taunts ?? []).forEach((t, k) => t.until > now && drawTaunt(ctx, t, 16, 96 + k * 160, now, text));
   ctx.textBaseline = "alphabetic";
-}
-
-// A meme taunt card at (x, y), 170x150 CSS px: the cat in the meme's pose (our own drawing) and its catchphrase.
-export function drawTaunt(ctx, tn, x, y, now, text) {
-  const age = (now - tn.start) / 1000, a = age, C = CATS[tn.cat], fur = C.fur;
-  const sc = age < 0.16 ? 0.5 + (age / 0.16) * 0.7 : age < 0.26 ? 1.2 - ((age - 0.16) / 0.1) * 0.2 : 1; // pops in like a banner
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, (tn.until - now) / 300);
-  ctx.translate(x + 85, y + 75); ctx.scale(sc, sc); ctx.rotate(-0.04);
-  ctx.beginPath(); ctx.roundRect(-85, -75, 170, 150, 14); ctx.fillStyle = "rgba(20,12,40,.82)"; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
-  ctx.save(); ctx.beginPath(); ctx.roundRect(-82, -72, 164, 144, 12); ctx.clip();
-  ctx.translate(-8, 22); ctx.scale(2.6, 2.6); // origin: the cat's feet, in drawCat's own units
-  ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
-  const cat = (st = {}) => { drawCat(ctx, tn.cat, -CAT_W / 2, -CAT_H, { t: a, ...st }); ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; };
-  const eyePatch = () => ell(ctx, 13.5, -20.5, 3.2, 3.4, C.look === "points" ? C.dark : fur, false);
-  switch (tn.id) {
-    case "hehe": // evil snicker: shoulders shaking, eyes squeezed, paw over the mouth
-      ctx.translate(Math.sin(a * 45) * 0.7, 0); cat(); eyePatch();
-      line(ctx, 11.5, -19.5, 13.5, -21.8, OUT, 1.4); line(ctx, 13.5, -21.8, 15.5, -19.5, OUT, 1.4);
-      ell(ctx, 17.5, -14.5, 3.6, 3, fur);
-      break;
-    case "vroom": { // reckless driver: a tiny red car, tilted, speed lines behind
-      ctx.rotate(-0.06 + Math.sin(a * 20) * 0.03); ctx.translate(0, -Math.abs(Math.sin(a * 14)) * 1.5);
-      for (let k = 0; k < 3; k++) line(ctx, -26 - k * 4 - ((a * 120) % 10), -14 + k * 5, -40 - k * 4 - ((a * 120) % 10), -14 + k * 5, "rgba(255,255,255,.8)", 1.5);
-      cat();
-      ctx.lineWidth = 1.4; poly(ctx, [[-22, -12], [8, -12], [12, -17], [22, -17], [26, -10], [26, -1], [-22, -1]], "#e63946");
-      line(ctx, 12, -17, 18, -27, "#9fd8ff", 2); // windscreen
-      for (const wx of [-13, 17]) { ell(ctx, wx, -0.5, 4.5, 4.5, "#2a2a33"); ell(ctx, wx, -0.5, 1.6, 1.6, "#bbb", false); }
-      break;
-    }
-    case "huh": // head tilt, eyes wide, a question mark
-      ctx.translate(0, -CAT_H / 2); ctx.rotate(-0.22 + Math.sin(a * 3) * 0.04); ctx.translate(0, CAT_H / 2);
-      cat(); ell(ctx, 13.5, -20.5, 3, 3.5, "#fff"); ell(ctx, 14, -20.5, 1.2, 1.2, "#111", false);
-      ctx.fillStyle = "#ffd23f"; ctx.font = "900 12px system-ui"; ctx.fillText("?", 20, -24 - Math.sin(a * 6) * 1.5);
-      break;
-    case "sob": // crying, but a brave thumbs up
-      cat(); ell(ctx, 13.5, -20.5, 3, 3.4, "#bfe8ff");
-      for (let k = 0; k < 3; k++) { const d = (a * 30 + k * 6) % 18; ell(ctx, 13 + k * 0.6, -17 + d, 1, 1.4, "#6ec8ff", false); }
-      ell(ctx, 22, -11, 3.4, 3, fur); line(ctx, 22, -13, 22, -18, OUT, 3.6); line(ctx, 22, -13, 22, -18, fur, 2);
-      break;
-    case "spin": // spinning on the spot, round and round
-      ctx.scale(Math.cos(a * 14) || 0.01, 1); cat();
-      break;
-    case "chipi": // dancing side to side, paws in the air
-      ctx.translate(Math.sin(a * 11) * 4, -Math.abs(Math.sin(a * 11)) * 2);
-      cat();
-      for (const [x0, x1] of [[3, -1 + Math.sin(a * 22) * 2], [12, 20 + Math.sin(a * 22 + 1) * 2]]) { line(ctx, x0, -14, x1, -30, OUT, 5); line(ctx, x0, -14, x1, -30, fur, 3); }
-      break;
-    case "pop": { // mouth snapping open and shut
-      const open = Math.floor(a * 7) % 2 === 0;
-      ctx.translate(0, open ? -1 : 0); cat();
-      ell(ctx, 17, -14.5, open ? 3.2 : 1.6, open ? 4 : 0.7, "#3a1020");
-      break;
-    }
-    case "no": // deadpan: flat eyes, flat mouth, slowly zooming in
-      ctx.scale(1 + a * 0.06, 1 + a * 0.06); cat(); eyePatch();
-      line(ctx, 11.5, -20.5, 15.8, -20.5, OUT, 1.6); line(ctx, 15.5, -13.5, 19.5, -14, OUT, 1.2);
-      break;
-    case "ceiling": // peeking down from a hole in the ceiling
-      ctx.fillStyle = "#5a4a3a"; ctx.fillRect(-40, -38, 80, 10);
-      ctx.save(); ctx.translate(0, -28 + Math.min(1, a * 2) * 6); ctx.scale(1, -1); cat({ phase: 0 }); ctx.restore();
-      break;
-    case "keyboard": { // playing them off on a little keyboard
-      cat();
-      ctx.lineWidth = 1.2; poly(ctx, [[-4, -9], [30, -9], [32, -2], [-6, -2]], "#f4f4f8");
-      for (let k = 0; k < 6; k++) line(ctx, -2 + k * 5.5, -8, -3 + k * 5.5, -3, "#2a2a33", 1);
-      const hit = Math.floor(a * 8) % 2;
-      for (const [px, up] of [[14, hit], [22, 1 - hit]]) ell(ctx, px, -10 - up * 2.5, 2.8, 2.2, fur);
-      break;
-    }
-    default: cat();
-  }
-  ctx.restore();
-  ctx.textBaseline = "middle";
-  const cap = TAUNTS[tn.id] ?? "";
-  text(cap, 0, 56, cap.length > 14 ? 12 : 19, "#ffd23f", "center");
-  ctx.restore();
 }
 
 export const POWER_LABEL = (k) => (k ? `${POWERS[k][1]} ${POWERS[k][0]}` : "");
