@@ -1,5 +1,5 @@
 import { PARIS, ROWS } from "./tracks.js";
-import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
+import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, FAST, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
@@ -271,14 +271,15 @@ function updatePower(now) {
 // ---- results. Solo: right away. Online: live, as the room's standings come in.
 function results() {
   const r = w.runners[me];
-  if (r.done != null && !r.saved) { // best times are this device's, solo or online
+  // Online the medal waits for the server's place: this phone can't tell who crossed the line first.
+  const place = online ? online.room?.slots?.[me]?.place : r.place;
+  if (r.done != null && !r.saved && place) { // best times are this device's, solo or online
     r.saved = true;
     const best = store.get("zoomies-best") ?? {}, lap = Math.min(...r.laps);
     r.record = !best.race || r.done < best.race;
-    const place = online ? online.room?.slots?.[me]?.place || r.place : r.place;
-    r.medal = medal(r.done);
-    r.stars = stars(r, place);
-    const rank = MEDALS[r.medal].rank, got = r.stars.filter(Boolean).length;
+    r.medal = medal(place);
+    r.stars = stars(r);
+    const rank = MEDALS[r.medal]?.rank ?? 0, got = r.stars.filter(Boolean).length;
     r.newBest = rank > (best.medal ?? 0) || got > (best.stars ?? 0);
     store.set("zoomies-best", {
       race: Math.min(r.done, best.race ?? Infinity), lap: Math.min(lap, best.lap ?? Infinity),
@@ -323,15 +324,15 @@ function showResults() {
 
 // The medal stamps in, then the three stars one by one (the ones you missed stay grey, so you know what to aim for).
 const MEDALS = { gold: { icon: "🥇", name: "Gold", rank: 3 }, silver: { icon: "🥈", name: "Silver", rank: 2 }, bronze: { icon: "🥉", name: "Bronze", rank: 1 } };
-const STARS = ["1st place", "Dominated", "2+ hits"];
+const STARS = [`Under ${fmt(FAST)}`, "Dominated", "2+ hits"];
 function showMedal(r) {
   const box = $("medal");
-  if (!r.medal) return box.replaceChildren();
+  if (!r.stars) return box.replaceChildren();
   if (box.dataset.race === String(r.done)) return; // already showing this race's: don't replay it as standings come in
   box.dataset.race = String(r.done);
-  const m = MEDALS[r.medal], el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const m = MEDALS[r.medal] ?? { icon: "🐾", name: "No" }, el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const name = el("div", "name", `${m.name} medal`);
-  name.append(el("small", "", r.newBest ? "New best!" : `Gold ≤ ${fmt(88)} · Silver ≤ ${fmt(96)}`));
+  name.append(el("small", "", r.newBest ? "New best!" : r.medal ? "" : "Finish top 3 for a medal"));
   const stars = r.stars.map((on, k) => {
     const s = el("div", on ? "star" : "star off", "★");
     s.append(el("small", "", STARS[k]));

@@ -101,9 +101,10 @@ export function roll(w, r) {
   return "zoomies";
 }
 
-// ---- end of race: a medal for the time (from the bots' spread: median ~97 s, fastest ~86 s) and three stars.
-export const medal = (time) => (time == null ? null : time <= 88 ? "gold" : time <= 96 ? "silver" : "bronze");
-export const stars = (r, place) => [place === 1, r.dominated, r.landed >= 2]; // 1st, led 90% of a lap, 2+ hits landed
+// ---- end of race: a medal for the place (1st gold, 2nd silver, 3rd bronze, 4th none) and three stars.
+export const medal = (place) => ["gold", "silver", "bronze"][place - 1] ?? null;
+export const FAST = 88; // the time star, about the fastest 3% of bot finishes
+export const stars = (r) => [r.done != null && r.done <= FAST, r.dominated, r.landed >= 2]; // fast, led 90% of a lap, 2+ hits landed
 
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
 // by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
