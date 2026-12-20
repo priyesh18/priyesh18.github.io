@@ -73,6 +73,10 @@
   #power.ready { border-color: var(--accent); box-shadow: 0 0 18px var(--accent); }
   #power.ready .icon { animation: bob .6s ease-in-out infinite alternate; }
   #power.spin { border-color: #fff; transform: scale(1.08); }
+  /* TAUNT: a small pad above the power-up, only while a taunt is on offer */
+  #taunt { --pad: clamp(64px, 17vh, 88px); right: max(18px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + clamp(112px, 30vh, 160px) + 12px);
+    font-size: 30px; border-color: #ffd23f; box-shadow: 0 0 18px #ffd23f; animation: beat .35s ease-in-out infinite alternate; }
+  #taunt[hidden] { display: none; }
   @keyframes bob { to { transform: translateY(-4px) scale(1.12); } }
   #jump.mash { border-color: var(--hot); background: rgba(255,107,107,.35); box-shadow: 0 0 22px var(--hot); font-size: 22px; animation: beat .28s ease-in-out infinite alternate; }
   #jump.stunned { opacity: .4; }
@@ -176,6 +180,7 @@
   <div id="netBadge" role="status" hidden>Reconnecting…</div>
   <button class="pad" id="jump" aria-label="Jump">JUMP</button>
   <button class="pad" id="power" aria-label="Use power-up" disabled><span class="icon" id="powerIcon"></span><span id="powerName">empty</span></button>
+  <button class="pad" id="taunt" aria-label="Taunt them" hidden>😼</button>
 </section>
 
 <section id="lobby" hidden aria-label="Race lobby">

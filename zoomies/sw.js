@@ -1,9 +1,23 @@
-// Cache-first so the game works fully offline. Bump CACHE whenever any file changes, or installed copies keep the old version.
-const CACHE = "zoomies-v5";
+// Network first, so every load gets the newest game; the cache is only the offline copy, refreshed on each fetch.
+// Regression: this used to be cache-first, and installed copies kept old files whenever CACHE wasn't bumped.
+const CACHE = "zoomies-v6";
 const FILES = ["./", "index.html", "app.js", "sim.js", "draw.js", "fx.js", "net.js", "audio.js", "tracks.js", "manifest.json", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) =>
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("zoomies-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()))
 );
-self.addEventListener("fetch", (e) => e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request))));
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request, { cache: "no-cache" }) // revalidate with the server, past the browser's own HTTP cache
+      .then((res) => {
+        if (res.ok && new URL(e.request.url).origin === location.origin) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || Response.error())),
+  );
+});

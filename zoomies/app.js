@@ -1,5 +1,5 @@
 import { PARIS, ROWS } from "./tracks.js";
-import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, FAST, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
+import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, FAST, autoPauses, tauntFor, HIT_TAUNT, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
@@ -19,7 +19,7 @@ const show = (...ids) => screens.forEach((s) => ($(s).hidden = !ids.includes(s))
 let catChoice = store.get("zoomies-cat") ?? 0;
 let w = null, me = 0, raf = 0, last = 0, acc = 0, ended = false, banners = [], steps = 0;
 let jumpHeld = false, jumpTap = false, fireTap = false;
-let fx = createFx(), rouletteUntil = 0;
+let fx = createFx(), rouletteUntil = 0, offer = null; // offer: a taunt the TAUNT button can send, { id, target, until }
 // Juice state, reset each race: HUD timings, the place we last showed, countdown beeps, camera zoom, finish slow-mo.
 let hud = {}, shownPlace = 0, placeCand = 0, placeCandAt = 0, lastCount = null, zoom = 1, slowUntil = 0, cleared = new Set();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)"); // no shake, flashes or colour wobble
@@ -68,7 +68,7 @@ function toMenu(error = "") {
 function startWorld(world, slot) {
   w = world; me = slot;
   ended = false; banners = []; acc = 0; steps = 0; jumpHeld = jumpTap = fireTap = false;
-  fx = createFx(); rouletteUntil = 0; shownPower = undefined; setJump("");
+  fx = createFx(); rouletteUntil = 0; offer = null; shownPower = undefined; setJump("");
   hud = {}; shownPlace = placeCand = 0; lastCount = null; zoom = 1; slowUntil = 0; cleared = new Set();
   stopMusic(); setTempo(1);
   if (w.t >= 0) startMusic(); // joined a race already running
@@ -121,11 +121,30 @@ const HIT_TEXT = {
 const banner = (text, color) => { banners.push({ text, color, until: performance.now() + 1800 }); if (banners.length > 3) banners.shift(); };
 const nameOf = (i) => w.names?.[i] ?? CATS[w.runners[i].cat].name;
 
+// A meme card in the HUD for 1.8 s: cat i taunting us, or us taunting them.
+function showTaunt(i, id, now = performance.now()) {
+  hud.taunts = [...(hud.taunts ?? []).filter((t) => t.until > now), { cat: w.runners[i].cat, id, start: now, until: now + 1800 }].slice(-2);
+  sfx(id);
+}
+function sendTaunt() {
+  if (!offer || offer.until < performance.now()) return;
+  showTaunt(me, offer.id);
+  online?.sock.send({ type: "ev", e: { type: "taunt", kind: offer.id, to: offer.target } });
+  offer = null;
+}
+
 function events(now) {
   fxEvents(fx, w, me);
   const meR = w.runners[me], near = (e) => e.i != null && Math.abs(w.runners[e.i].x - meR.x) < 700;
   for (const e of w.events) {
     if (e.type === "pickup" && e.i === me) rouletteUntil = now + 650;
+    const t = tauntFor(e, me);
+    if (t) offer = { ...t, until: now + 2500 };
+    if (e.type === "taunt" && e.to === me && w.runners[e.i]) showTaunt(e.i, e.kind, now);
+    if (!online && e.type === "hit" && e.i === me && w.runners[e.by]?.bot && HIT_TAUNT[e.kind] && Math.random() < 1 / 3) {
+      const world = w, by = e.by; // the bot gloats a moment after the hit, unless the race has moved on
+      setTimeout(() => world === w && showTaunt(by, HIT_TAUNT[e.kind]), 600);
+    }
     const mine = e.i === me;
     // sounds: your own moves, plus hits and power-ups you can see
     if (mine && e.type === "jump") sfx("jump");
@@ -194,6 +213,7 @@ function frame(now) {
   if (reduceMotion.matches) { fx.shake = 0; fx.flash = null; }
   render(acc / DT, now);
   updatePower(now);
+  $("taunt").hidden = !(offer && offer.until > now);
   const r = w.runners[me];
   setJump(r.done != null ? "" : r.laser > 0 ? "mash" : r.stun > 0 ? "stunned" : "");
   if (w.runners[me].done != null && !ended) { ended = true; setTimeout(results, 2200); }
@@ -492,6 +512,7 @@ const press = (el, down, up) => {
 };
 press($("jump"), () => { jumpHeld = jumpTap = true; }, () => { jumpHeld = false; });
 press($("power"), () => { fireTap = true; });
+press($("taunt"), sendTaunt);
 addEventListener("keydown", (e) => {
   if (e.code === "Escape" && !$("guide").hidden) return ($("guide").hidden = true);
   if (e.code === "Escape" && !$("results").hidden) return $("toMenu").click();
@@ -499,6 +520,7 @@ addEventListener("keydown", (e) => {
   if ($("game").hidden || !$("results").hidden || paused()) return;
   if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); if (!e.repeat) jumpHeld = jumpTap = true; }
   if (["Enter", "KeyX", "ShiftRight", "ArrowRight"].includes(e.code)) { e.preventDefault(); if (!e.repeat) fireTap = true; }
+  if (e.code === "KeyT" && !e.repeat) sendTaunt();
 });
 addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) jumpHeld = false; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) last = performance.now(); autoPause(); });

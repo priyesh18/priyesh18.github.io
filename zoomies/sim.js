@@ -26,6 +26,24 @@ export const POWERS = {
   sits: ["If I Fits I Sits", "📦", "A box on wheels that chases down the cat ahead."],
 };
 
+// Meme taunts: the moment your power-up gets someone, a TAUNT button offers one. id -> [caption, sound/draw id].
+export const TAUNTS = {
+  hehe: "HEHEHEHE", vroom: "BEEP BEEP!", huh: "huh?", sob: "👍 *sobs*", spin: "OIIAOIIA", chipi: "chipi chipi",
+  pop: "POP!", no: "NO.", ceiling: "ceiling cat is watching you", keyboard: "play him off",
+};
+export const HIT_TAUNT = { pot: "hehe", scared: "huh", slow: "sob", dizzy: "spin", tangled: "chipi", bump: "pop" };
+// The taunt event e offers to cat `me`, as { id, target }, or null.
+export function tauntFor(e, me) {
+  const t = (id, target) => (target != null && target !== me ? { id, target } : null);
+  if (e.type === "hit" && e.by === me && HIT_TAUNT[e.kind]) return t(HIT_TAUNT[e.kind], e.i);
+  if (e.i !== me) return null;
+  if (e.type === "caught") return t("vroom", e.target);
+  if (e.type === "flyover") return t("ceiling", e.target);
+  if (e.type === "block") return t("no", e.by);
+  if (e.type === "finish") return t("keyboard", e.behind);
+  return null;
+}
+
 // Solo races pause when you can't see them (tab hidden, phone in portrait). Online races can't: others keep racing.
 export const autoPauses = (net, hidden, portrait) => !net && (hidden || portrait);
 // Item odds by place (1st..4th): the leader mostly gets defence, the back of the pack gets the strong stuff.
@@ -110,7 +128,7 @@ export const stars = (r) => [r.done != null && r.done <= FAST, r.dominated, r.la
 // by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
 export function hit(w, r, kind, by = null) {
   if (r.remote || r.dead > 0 || r.done != null || r.immune > 0) return false;
-  if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
+  if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i, by }); return false; }
   switch (kind) {
     case "bump": Object.assign(r, { stun: 0.55, vy: -320, vx: 60, ground: false }); break;
     case "scared": Object.assign(r, { stun: 1.1, vy: -520, vx: -200, ground: false }); break;
@@ -140,7 +158,7 @@ export function use(w, r, kind, target) {
   switch (kind) {
     case "zoomies": r.zoom = 3; break;
     case "nine": r.shield = SHIELD; break;
-    case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false }); break;
+    case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false, flown: [] }); break;
     case "milk": Object.assign(r, { milk: 4, milkTick: 0 }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
     case "catnip": ent({ kind, x: r.x + CAT_W / 2, y: r.y + CAT_H / 2, rad: 110, ttl: 4 }); break;
@@ -186,7 +204,8 @@ function control(w, r, inp) {
 
   if (r.sits > 0 && r.sitsTarget != null) {
     const o = w.runners[r.sitsTarget];
-    if (!racing(o) || r.x >= o.x) r.sits = 0; // caught up
+    if (!racing(o)) r.sits = 0;
+    else if (r.x >= o.x) { r.sits = 0; ev(w, { type: "caught", i: r.i, target: o.i }); } // caught up
   }
   if (r.sits > 0 && r.ground && autoJump(w, r)) r.buffer = 0.1;
 
@@ -238,6 +257,9 @@ function move(w, r) {
     r.y += Math.max(-220 * DT, Math.min(220 * DT, cruise - r.y));
     r.x += r.vx * DT;
     r.vy = 0;
+    for (const o of w.runners) if (o !== r && racing(o) && r.px < o.x && r.x >= o.x && r.y < o.y && !r.flown?.includes(o.i)) { // once a cat per ride
+      r.flown?.push(o.i); ev(w, { type: "flyover", i: r.i, target: o.i });
+    }
     return;
   }
   r.vy = Math.min(r.vy + GRAV * DT, MAX_FALL);
@@ -354,7 +376,7 @@ function laps(w, r) {
   const lap = Math.floor(r.x / w.W);
   if (lap > r.lap) { lapLed(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
   if (placeOf(w, r) === 1) r.ledFor += DT;
-  if (r.x >= LAPS * w.W) { lapLed(w, r); r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }
+  if (r.x >= LAPS * w.W) { lapLed(w, r); r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i, behind: leader(w, r)?.i ?? null }); } // behind: the next cat home, for the taunt
 }
 
 // A gap or wall just ahead: bots and the wheeled box both jump it.

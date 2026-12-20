@@ -69,6 +69,17 @@ const SFX = {
   bump: () => { noise(0.1, 0.3, 1500); tone("square", 220, 110, 0.12, 0.2); },
   laser: () => tone("sine", 2000, 2400, 0.4, 0.08),
   tangled: () => { noise(0.2, 0.15, 2500); tone("triangle", 500, 250, 0.3, 0.2); },
+  // meme taunts
+  hehe: () => { for (let k = 0; k < 5; k++) tone("square", 700 + k * 40, 900 + k * 40, 0.05, 0.1, k * 0.08); },
+  vroom: () => { tone("square", 420, 420, 0.12, 0.18); tone("square", 420, 420, 0.18, 0.18, 0.18); noise(0.3, 0.15, 600); },
+  huh: () => tone("sine", 300, 700, 0.3, 0.2),
+  sob: () => { for (let k = 0; k < 3; k++) tone("triangle", 600 - k * 60, 400 - k * 60, 0.2, 0.15, k * 0.18); },
+  spin: () => { for (let k = 0; k < 4; k++) tone("sine", 400, 1200, 0.15, 0.12, k * 0.15); },
+  chipi: () => arp([784, 988, 784, 1175], 0.09, "square", 0.14),
+  pop: () => { noise(0.04, 0.3, 3000); tone("sine", 900, 300, 0.06, 0.25); },
+  no: () => tone("sawtooth", 150, 140, 0.35, 0.18),
+  ceiling: () => arp([1568, 2093, 2637], 0.07, "triangle", 0.12),
+  keyboard: () => arp([523, 587, 659, 784, 659, 784], 0.08, "square", 0.14),
 };
 export function sfx(name) { if (ac && !muted) SFX[name]?.(); }
 
