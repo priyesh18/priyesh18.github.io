@@ -47,6 +47,7 @@ const SFX = {
   hardLand: () => { noise(0.12, 0.25, 500); tone("sine", 140, 60, 0.12, 0.3); },
   pickup: () => arp([660, 990], 0.05, "square", 0.15),
   fish: () => tone("triangle", 1200, 1800, 0.06, 0.08),
+  bell: () => { for (const d of [0, 0.12]) { tone("sine", 2100, 2050, 0.25, 0.1, d); tone("sine", 3150, 3100, 0.2, 0.05, d); } }, // a bike bell: ring ring
   tick: () => tone("square", 1200, 1200, 0.02, 0.05),
   ding: () => arp([880, 1320, 1760], 0.05, "triangle", 0.25),
   use: () => { noise(0.15, 0.15, 3000); tone("sawtooth", 400, 900, 0.15, 0.1); },

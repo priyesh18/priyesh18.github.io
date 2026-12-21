@@ -1,7 +1,7 @@
 // Network first, so every load gets the newest game; the cache is only the offline copy, refreshed on each fetch.
 // Regression: this used to be cache-first, and installed copies kept old files whenever CACHE wasn't bumped.
-const CACHE = "zoomies-v9";
-const FILES = ["./", "index.html", "app.js", "sim.js", "draw.js", "fx.js", "net.js", "audio.js", "tracks.js", "paint.js", "rewards.js", "outfits.js", "maps/index.js", "maps/paris.js", "maps/mumbai.js", "manifest.json", "icon-180.png", "icon-512.png"];
+const CACHE = "zoomies-v10";
+const FILES = ["./", "index.html", "app.js", "sim.js", "draw.js", "fx.js", "net.js", "audio.js", "tracks.js", "paint.js", "rewards.js", "outfits.js", "maps/index.js", "maps/paris.js", "maps/mumbai.js", "maps/tokyo.js", "manifest.json", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) =>

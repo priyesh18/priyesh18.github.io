@@ -72,7 +72,7 @@ export function fxEvents(fx, w, me) {
       if (k === "cucumber") burst(fx, rx - 14, r.y + CAT_H - 6, 10, { speed: [30, 90], g: -30, life: 0.5, size: [4, 7], color: "rgba(255,255,255,.8)" });
       if (k === "milk") burst(fx, rx, r.y + CAT_H - 4, 18, { speed: [80, 230], angle: -Math.PI / 2, spread: 1.2, g: 900, life: 0.7, size: [2, 4], color: look(w, "milk", ["#ffffff", "#f1f4ff"]) });
       if (k === "catnip") { const c = look(w, "catnip", ["#5cb84a", "#8bd36a", "#b8f0a0"]); ring(fx, x, y, 115, c[1], 0.6, 6); burst(fx, x, y, 28, { speed: [40, 230], drag: 1.6, g: -20, life: 1.5, size: [4, 7], color: c, shape: look(w, "catnipShape", "leaf") }); }
-      if (k === "pigeon") burst(fx, x, r.y - 30, 12, { speed: [30, 120], drag: 1, g: 70, life: 1.6, size: [4, 7], color: ["#c3cad6", "#9aa4b4", "#ffffff"], shape: "feather" });
+      if (k === "pigeon") burst(fx, x, r.y - 30, 12, { speed: [30, 120], drag: 1, g: 70, life: 1.6, size: [4, 7], color: look(w, "pigeon", ["#c3cad6", "#9aa4b4", "#ffffff"]), shape: "feather" });
       if (k === "sits") {
         burst(fx, rx, r.y + CAT_H - 4, 16, { speed: [60, 180], angle: Math.PI, spread: 0.8, drag: 3, g: -30, life: 0.6, size: [5, 10], color: "rgba(235,225,210,.85)" });
         pop(fx, x, r.y - 14, look(w, "sits", "VROOM!"), "#ffe8b0", 16, 0.8, e.i);
@@ -136,7 +136,7 @@ export function fxUpdate(fx, w, dt) {
     const [x, y] = center(w, r), rx = x - CAT_W / 2;
     if (r.zoom > 0 || r.pigeon > 0) { trail.unshift({ x: rx, y: r.y, vy: r.vy, ground: r.ground }); trail.length = Math.min(trail.length, 12); } else trail.length = 0;
     if (r.zoom > 0 && chance(45)) burst(fx, rx, r.y + rnd(4, CAT_H), 1, { speed: [60, 160], angle: Math.PI, spread: 0.2, life: 0.3, size: [2, 3], color: ["#ffd23f", "#ff8a3c", "#ffffff"], shape: "spark" });
-    if (r.pigeon > 0 && chance(5)) burst(fx, x, r.y - 30, 1, { speed: [10, 40], g: 60, drag: 1, life: 1.6, size: [4, 7], color: ["#c3cad6", "#ffffff"], shape: "feather" });
+    if (r.pigeon > 0 && chance(5)) burst(fx, x, r.y - 30, 1, { speed: [10, 40], g: 60, drag: 1, life: 1.6, size: [4, 7], color: look(w, "pigeon", ["#c3cad6", "#ffffff"]), shape: "feather" });
     if (r.dizzy > 0 && chance(9)) burst(fx, x + rnd(-14, 14), r.y - 6, 1, { speed: [10, 30], g: -40, life: 0.9, size: [10, 14], color: ["#b8f0a0", "#ffd23f", "#f78fb3"], shape: "text", text: pick(["✦", "♪", "✿"]) });
     if (r.slow > 0 && r.ground && chance(14)) burst(fx, x, r.y + CAT_H, 1, { speed: [40, 110], angle: -Math.PI / 2, spread: 0.9, g: 900, life: 0.45, size: [2, 3], color: look(w, "milk", ["#ffffff"])[0] });
     if (r.laser > 0 && chance(25)) burst(fx, rx - 25, r.y + CAT_H - 3, 1, { speed: [20, 80], life: 0.3, size: [1.5, 3], color: "#ff4d4d" });

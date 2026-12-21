@@ -279,7 +279,7 @@ export function drawCat(ctx, cat, x, y, st = {}) {
     ctx.strokeStyle = "#ff7eb6"; ctx.lineWidth = 1.6;
     for (let n = 0; n < 4; n++) { ctx.beginPath(); ctx.ellipse(-1 + n * 3, -14, 14 - n, 6 + n, 0.5 + n * 0.7 + t * 2, 0, Math.PI * 2); ctx.stroke(); }
   }
-  if (st.pigeon) drawPigeon(ctx, 0, -36, t);
+  if (st.pigeon) (st.fly ?? drawPigeon)(ctx, 0, -36, t); // a map may fly you on its own bird (Tokyo: an origami crane)
   ctx.restore();
 }
 
@@ -437,7 +437,7 @@ export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
     const react = fx?.react[r.i], landAt = fx?.land[r.i];
     drawCat(ctx, r.cat, x, y, {
       phase: x / 9, ground: r.ground || !!r.sits, vy: r.vy, t: now / 1000, flip: r.vx < -20,
-      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, ride: w.track.theme.ride, shield: r.shield > 0, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
+      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, ride: w.track.theme.ride, fly: w.track.theme.fly, shield: r.shield > 0, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
       slow: r.slow > 0, laser: r.laser > 0, outfit: w.outfits?.[r.i], idle: w.t < 0, win: home(w, r, simX), react: react?.kind, reactT: react ? fx.time - react.t : 99, landT: landAt != null ? fx.time - landAt : 99,
     });
     ctx.globalAlpha = 1;
