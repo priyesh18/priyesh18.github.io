@@ -81,6 +81,9 @@ const POSES = {
   buddha: (t) => ({ ...SIT, tilt: 1.15, drop: 7, paws: [[4, -6], [6, -6]], mouth: 0.25, eyes: "half", tailUp: -0.8, sway: Math.sin(t * 2) * 0.06 }),
 };
 export const POSE_NAMES = Object.keys(POSES);
+// The moment of each pose a still picture shows (the results screen): mid-spin the Sphynx is edge-on, paper-thin.
+const STILL = { spin: 0, bow: 0.9, stretch: 1.2, yowl: 0.8, sing: 0.55, roar: 0.6, groom: 0.6 };
+export const stillT = (pose) => STILL[pose] ?? 0.5;
 
 // What the cat is doing this frame, from its status (st) and the latest hit reaction (k, rt seconds ago).
 function poseOf(C, st, t, k, rt) {
