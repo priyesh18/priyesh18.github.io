@@ -1,6 +1,6 @@
 import { PARIS, ROWS } from "./tracks.js";
 import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, FAST, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
-import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt } from "./draw.js";
+import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, shownX } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
 import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer } from "./net.js";
@@ -39,12 +39,13 @@ function catButtons(el, selected, taken, onPick) {
     return b;
   }));
 }
-function catCanvas(i, wd, ht) {
-  const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1, s = (ht / 40) * dpr;
+// pose: a personality pose by name, drawn smaller to leave room for raised paws.
+function catCanvas(i, wd, ht, pose) {
+  const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1, units = pose ? 50 : 40, s = (ht / units) * dpr;
   cv.width = wd * dpr; cv.height = ht * dpr;
   const ctx = cv.getContext("2d");
   ctx.scale(s, s);
-  drawCat(ctx, i, 10, 13, { phase: 1 }); // room above for ears and tail
+  drawCat(ctx, i, (wd * dpr) / s / 2 - 15 - 3, units - 27, { phase: 1, pose, t: 0.5 }); // room above for ears and tail
   return cv;
 }
 const pickCat = (i) => { catChoice = i; store.set("zoomies-cat", i); };
@@ -210,7 +211,7 @@ function resize() {
 addEventListener("resize", resize);
 
 function render(alpha, now) {
-  const r = w.runners[me], mx = r.px + (r.x - r.px) * alpha;
+  const r = w.runners[me], mx = shownX(w, r, r.px + (r.x - r.px) * alpha); // where your cat is drawn: it stops past the line
   // at speed (zoomies, pigeon, the box) the camera pulls back and looks further ahead
   const fast = r.vx > RUN * 1.15 && !reduceMotion.matches;
   zoom += ((fast ? 0.88 : 1) - zoom) * 0.05;
@@ -312,6 +313,8 @@ function showResults() {
     if (o.i === me) tr.className = "me";
     const time = o.done != null ? fmt(o.done) : over ? `${Math.round(o.progress * 100)}% of the way` : "still racing…";
     for (const s of [o.done != null ? k + 1 : "", `${o.name}${o.i === me ? " (you)" : ""}`, time]) tr.insertCell().textContent = s; // names are text, never HTML
+    const cat = w.runners[o.i].cat; // the winner in its victory pose
+    tr.cells[1].prepend(catCanvas(cat, 45, 30, o.done != null && k === 0 ? CATS[cat].win : undefined));
     return tr;
   }));
   const host = !online || room?.host === PID;
