@@ -129,9 +129,9 @@ export function steer(t, want, acc) {
 // A race message from the server, applied to our world.
 export function applyRace(w, me, msg, bufs, now) {
   switch (msg.type) {
-    case "p": if (msg.i !== me && bufs[msg.i]) feed(bufs[msg.i], msg.s, now, msg.t, "p"); break;
+    case "p": if (msg.i !== me && bufs[msg.i]) { feed(bufs[msg.i], msg.s, now, msg.t, "p"); logArrival(bufs, msg.i, msg.t, now); } break;
     case "j": if (msg.i !== me && bufs[msg.i]) feedPress(bufs[msg.i], now, msg.t); break;
-    case "b": for (const [i, ...s] of msg.l) if (i !== me && bufs[i]) feed(bufs[i], s, now, msg.t, "b"); break;
+    case "b": for (const [i, ...s] of msg.l) if (i !== me && bufs[i]) feed(bufs[i], s, now, msg.t, "b"); logArrival(bufs, "b", msg.t, now); break;
     case "used":
       if (msg.i === me && !AIMED.has(msg.kind)) break; // we used it the moment we fired (an older server still echoes it)
       if (w.runners[msg.i]) use(w, w.runners[msg.i], msg.kind, msg.target);
@@ -149,6 +149,28 @@ export function applyRace(w, me, msg, bufs, now) {
       if (msg.e.type === "hit" && msg.e.by === me) w.runners[me].landed++; // our power-up got them, on their machine
       break;
   }
+}
+
+// Delivery timings, so tools/replay.mjs can measure what an unreliable transport (UDP) would change on real networks.
+// Per sender (a person's slot, or "b" for the server's bot updates): [sender time, arrival] of each position update.
+function logArrival(bufs, key, t, now) {
+  if (Number.isFinite(t) && Number.isFinite(now)) ((bufs.arrivals ??= {})[key] ??= []).push([t, now]);
+}
+export const TRACE_LEN = 1000; // updates a trace message holds (50 s): 2 bytes each, so ~2.7 KB of base64, under the room's 4000
+// The race's timings as anonymous `trace` messages: no names, ids or positions. Each update is 2 bytes: how long
+// after the last one it was sent (in sim steps, so a sender's throttled tab shows), and how late it arrived compared
+// with that sender's quickest (8 ms units, up to 2 s). Clock offsets cancel out: only differences are kept.
+export function traceMsgs(bufs, net = null) {
+  const out = [];
+  for (const [key, list] of Object.entries(bufs.arrivals ?? {})) {
+    const min = Math.min(...list.map(([t, at]) => at - t));
+    for (let k = 0; k < list.length; k += TRACE_LEN) {
+      const part = list.slice(k, k + TRACE_LEN), bytes = [];
+      part.forEach(([t, at], j) => bytes.push(j ? Math.min(255, Math.max(0, Math.round((t - part[j - 1][0]) / STEP))) : 0, Math.min(255, Math.round((at - t - min) / 8))));
+      if (part.length > 20) out.push({ type: "trace", k: key === "b" ? "b" : "p", net, d: btoa(String.fromCharCode(...bytes)) });
+    }
+  }
+  return out;
 }
 
 // The server's standings: who's home, in what place.

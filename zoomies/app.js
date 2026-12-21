@@ -3,7 +3,7 @@ import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, shownX, stillT, fitCat } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
-import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer } from "./net.js";
+import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -412,6 +412,10 @@ function onRoomMsg(msg) {
     if (msg.phase === "lobby" || !racingHere) renderLobby();
     else if (msg.phase === "over" || (!$("results").hidden && racingHere)) { if (w.runners[me].done != null || msg.phase === "over") results(); }
     if (msg.phase === "over" && racingHere) setTimeout(() => cancelAnimationFrame(raf), 500);
+    if (msg.phase === "over" && racingHere && !o.bufs.sent) { // how late updates came, for measuring the network (net.js traceMsgs)
+      o.bufs.sent = true;
+      for (const t of traceMsgs(o.bufs, navigator.connection?.type ?? null)) o.sock.send(t);
+    }
     return;
   }
   if (msg.type === "you") {
