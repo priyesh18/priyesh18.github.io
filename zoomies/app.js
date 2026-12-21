@@ -1,6 +1,6 @@
 import { PARIS, ROWS } from "./tracks.js";
 import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, FAST, autoPauses, DT, T, LAPS, POWERS, RUN, CAT_H } from "./sim.js";
-import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, shownX, stillT } from "./draw.js";
+import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, shownX, stillT, fitCat } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
 import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer } from "./net.js";
@@ -39,13 +39,13 @@ function catButtons(el, selected, taken, onPick) {
     return b;
   }));
 }
-// pose: a personality pose by name, drawn smaller to leave room for raised paws.
+// pose: a personality pose by name. The cat is fitted to the canvas, long tails and raised paws included.
 function catCanvas(i, wd, ht, pose) {
-  const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1, units = pose ? 50 : 40, s = (ht / units) * dpr;
+  const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1, st = { phase: 1, pose, t: stillT(pose) };
   cv.width = wd * dpr; cv.height = ht * dpr;
-  const ctx = cv.getContext("2d");
-  ctx.scale(s, s);
-  drawCat(ctx, i, (wd * dpr) / s / 2 - 15 - 3, units - 27, { phase: 1, pose, t: stillT(pose) }); // room above for ears and tail
+  const ctx = cv.getContext("2d"), fit = fitCat(i, wd, ht, st);
+  ctx.scale(fit.s * dpr, fit.s * dpr);
+  drawCat(ctx, i, fit.x, fit.y, st);
   return cv;
 }
 const pickCat = (i) => { catChoice = i; store.set("zoomies-cat", i); };

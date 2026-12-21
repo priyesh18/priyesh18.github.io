@@ -85,13 +85,38 @@ export const POSE_NAMES = Object.keys(POSES);
 const STILL = { spin: 0, bow: 0.9, stretch: 1.2, yowl: 0.8, sing: 0.55, roar: 0.6, groom: 0.6 };
 export const stillT = (pose) => STILL[pose] ?? 0.5;
 
+// Where a drawing of cat goes when it must fit a wd x ht box (the menu's cat pickers, the results): measured by
+// drawing on a stand-in canvas that only tracks where things land, so long tails and raised paws fit. One scale for
+// every breed (so a Maine Coon still looks bigger than a Calico); each is centred and stands on the bottom edge.
+// Returns the scale and the cat's (x, y) at that scale.
+export function fitCat(cat, wd, ht, st) {
+  const box = CATS.map((_, c) => boundsOf(c, st)), [x0, y0, x1, y1] = box[cat], pad = 1;
+  const s = Math.min(...box.map(([a, b, c, d]) => Math.min(wd / (c - a + 2 * pad), ht / (d - b + 2 * pad))));
+  return { s, x: (wd / s - (x1 - x0)) / 2 - x0, y: ht / s - pad - y1 };
+}
+export function boundsOf(cat, st) {
+  let m = [1, 0, 0, 1, 0, 0], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const stack = [], mul = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
+  const pt = (x, y, r = 0) => { for (const [dx, dy] of [[-r, -r], [r, r], [-r, r], [r, -r]]) { const X = m[0] * (x + dx) + m[2] * (y + dy) + m[4], Y = m[1] * (x + dx) + m[3] * (y + dy) + m[5]; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } };
+  const api = {
+    save: () => stack.push(m), restore: () => (m = stack.pop() ?? m), translate: (x, y) => mul([1, 0, 0, 1, x, y]), scale: (x, y) => mul([x, 0, 0, y, 0, 0]),
+    rotate: (a) => mul([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), transform: (...a) => mul(a),
+    moveTo: (x, y) => pt(x, y, 2.75), lineTo: (x, y) => pt(x, y, 2.75), quadraticCurveTo: (cx, cy, x, y) => { pt((cx + x) / 2, (cy + y) / 2, 5.5); pt(x, y, 5.5); }, // the curve's own reach plus the thickest stroke
+    ellipse: (x, y, rx, ry) => pt(x, y, Math.max(rx, ry) + 1), arc: (x, y, r) => pt(x, y, r + 1),
+  };
+  const ctx = new Proxy(api, { get: (o, k) => o[k] ?? (() => {}), set: () => true });
+  drawCat(ctx, cat, 0, 0, st);
+  return [x0, y0, x1, y1];
+}
+
 // What the cat is doing this frame, from its status (st) and the latest hit reaction (k, rt seconds ago).
 function poseOf(C, st, t, k, rt) {
   const air = st.ground === false ? (st.vy < 0 ? "air-up" : "air-down") : null, run = { legs: air ?? "run" };
   if (st.pose) return POSES[st.pose](t);
-  if (k === "tangled" && st.stun && !air) { // sits back and bats at the yarn ball
-    const s = Math.sin(t * 38), a = Math.max(0, s) * 7, b = Math.max(0, -s) * 7;
-    return { ...SIT, tilt: 0.45, drop: 4, paws: [[4 + a * 0.5, -a], [7 + b * 0.5, -b]], ball: true, tailUp: 0.2, wag: Math.sin(t * 20) * 3 };
+  if (st.sits) return { legs: "tuck" }; // riding in the box: legs inside, only the wheels below
+  if (k === "tangled" && st.stun && !air) { // rolls onto its back and bats at the yarn ball above, hind legs kicking
+    const s = Math.sin(t * 38), a = Math.max(0, s) * 6, b = Math.max(0, -s) * 6;
+    return { legs: "stand", belly: true, headTilt: Math.PI * 0.85, headDy: 7, plant: false, paws: [[-2 - a * 0.4, a], [-1 - b * 0.4, b]], kick: 2.5, mouth: 0.3, tailUp: -0.3, wag: Math.sin(t * 20) * 3, ball: true };
   }
   if (st.slow && k === "tangled") return { ...run, lookBack: true }; // trots on, eyeing the ball it left behind
   if (st.slow && !air) return { ...run, crouch: 0.3, tilt: -0.28, headDx: 1, headDy: 5, headTilt: 0.55, tongue: (t * 4) % 1 < 0.5 ? 1 : 0.2, stride: 0.5 }; // licking the milk
@@ -122,6 +147,8 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   } else if (st.stun && k !== "tangled") spin(t * 12);
   if (st.dizzy) spin(Math.sin(t * 4) * 0.28);
   if (st.laser) ctx.translate(0, -Math.abs(Math.sin(t * 10)) * 7); // pouncing at the dot
+  const cy = bodyY(B);
+  if (P.belly) { ctx.translate(0, 25 + cy - B.girth); spin(Math.PI); } // on its back, the back resting on the ground
   if (P.hop) ctx.translate(0, -P.hop);
   if (P.shiver) ctx.translate(P.shiver, 0);
   if (P.spinX != null) ctx.scale(P.spinX || 0.01, 1);
@@ -134,7 +161,7 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   if (st.zoom) for (let n = 0; n < 3; n++) line(ctx, -20 - n * 3, -18 + n * 6, -34 - n * 3 - Math.sin(t * 30 + n) * 4, -18 + n * 6, "rgba(255,255,255,.8)", 2);
 
   // The body hinges at the hips: rot() takes a point of the body to where it is drawn.
-  const cy = bodyY(B), hipX = -B.len * 0.7, tilt = P.tilt ?? 0, drop = P.drop ?? 0;
+  const hipX = -B.len * 0.7, tilt = P.tilt ?? 0, drop = P.drop ?? 0;
   const shift = (P.crouch ?? 0) * (B.leg + 0.5 - B.girth * 0.33) + drop, c = Math.cos(-tilt), s = Math.sin(-tilt);
   const rot = (px, py) => [hipX + (px - hipX) * c - (py - cy) * s, cy + (px - hipX) * s + (py - cy) * c + shift];
   const legTop = cy + B.girth * 0.6, hip = P.hipShake ?? 0;
@@ -152,7 +179,8 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   // legs: hind ones from the hips, front ones from the shoulders; a trot on the ground, tucked or stretched in the air
   const swingOf = (lx, ph) => {
     const stride = G.stride * (P.stride ?? 1);
-    return gait ? Math.sin(run + ph) * stride : P.legs === "air-up" ? (lx < 0 ? -5 : 5) : P.legs === "air-down" ? (lx < 0 ? -2 : 3) : 0;
+    const kick = P.kick ? Math.sin(t * 25 + ph + lx) * P.kick : 0;
+    return kick + (gait ? Math.sin(run + ph) * stride : P.legs === "air-up" ? (lx < 0 ? -5 : 5) : P.legs === "air-down" ? (lx < 0 ? -2 : 3) : 0);
   };
   const leg = (x1, y1, x2, y2) => {
     line(ctx, x1, y1, x2, y2, OUT, 5.5); line(ctx, x1, y1, x2, y2, limb, 3.2);
@@ -239,11 +267,11 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
 
   if (drop > 2 && P.legs !== "tuck") ell(ctx, hipX + 3, -1 - 4.5, Math.min(7, B.len * 0.45), 4.8, fur); // a haunch, sitting
-  if (P.ball) { // the yarn ball it's batting
-    const [fx] = rot(B.len * 0.95, legTop), bx2 = fx + 9 + Math.sin(t * 19);
-    ctx.lineWidth = 1.3; ell(ctx, bx2, -5, 5, 5, "#ff7eb6");
+  if (P.ball) { // the yarn ball it's batting, bouncing just above its paws (the cat is upside down here: +y is up)
+    const bx2 = -B.len * 0.45 + Math.sin(t * 19) * 1.5, by2 = B.leg + 3 + Math.abs(Math.sin(t * 9)) * 4;
+    ctx.lineWidth = 1.3; ell(ctx, bx2, by2, 5, 5, "#ff7eb6");
     ctx.strokeStyle = "#c2407e"; ctx.lineWidth = 1;
-    for (let n = -1; n <= 1; n++) { ctx.beginPath(); ctx.ellipse(bx2, -5, 4.3, 2 + Math.abs(n) * 1.3, t * 3 + n, 0, Math.PI * 2); ctx.stroke(); }
+    for (let n = -1; n <= 1; n++) { ctx.beginPath(); ctx.ellipse(bx2, by2, 4.3, 2 + Math.abs(n) * 1.3, t * 3 + n, 0, Math.PI * 2); ctx.stroke(); }
     ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
   }
 
