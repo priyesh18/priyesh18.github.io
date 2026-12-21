@@ -24,7 +24,7 @@
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
-  #menu, #results, #lobby, #search, #pause, #guide {
+  #menu, #wardrobe, #results, #lobby, #search, #pause, #guide {
     position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg);
@@ -40,10 +40,46 @@
   .cat { background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: 4px 2px 6px; display: grid; justify-items: center; gap: 2px; font-size: 13px; }
   .cat[aria-pressed="true"] { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .cat canvas { width: 78px; height: 52px; }
-  .city { background: var(--card); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
-  .city small { color: var(--muted); font-weight: 400; }
+  /* home: your cat, the cities, then laps and the ways to play */
+  .home { width: min(980px, 100%); height: 100%; max-height: 560px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 8px; }
+  .top { display: flex; align-items: center; gap: 8px; } .grow { flex: 1; }
+  .reward { display: flex; align-items: center; gap: 12px; min-height: 30px; font-weight: 800; }
+  .reward .total { font-size: 22px; color: #8fd0f0; } .reward .total.done { animation: pop .35s ease both; }
+  .reward .chip { color: var(--accent); background: rgba(255,210,63,.14); border-radius: 999px; padding: 2px 10px; font-size: 15px; }
+  .reward .chip:empty { display: none; } .reward .chip.pop { animation: pop .25s ease both; }
+  .reward .end { color: var(--accent); font-size: 15px; }
+  #key { font: inherit; width: 7em; color: var(--ink); background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: 4px 8px; }
+  .pill { background: var(--card); border-radius: 999px; padding: 5px 12px; font-weight: 800; white-space: nowrap; }
+  .homeMain { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 10px; min-height: 0; }
+  .home .me { background: var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; min-height: 0; }
+  .home .me canvas { width: 120px; height: 80px; } .home .me small { color: var(--muted); font-size: 12px; } .home .me .ghost { padding: 6px 12px; }
+  .maps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 0; }
+  .map { position: relative; border-radius: 16px; overflow: hidden; background: #1d1530; border: 3px solid transparent; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; text-align: left; min-height: 0; }
+  .map[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 18px rgba(255,210,63,.35); }
+  .map canvas { width: 100%; height: 100%; display: block; object-fit: cover; min-height: 0; }
+  .map .label { padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
+  .map .label small { color: var(--muted); font-size: 12px; }
+  .map.locked canvas { filter: grayscale(.85) brightness(.45); }
+  .map .lock { position: absolute; inset: 0 0 auto 0; height: calc(100% - 46px); display: grid; place-items: center; text-align: center; font-weight: 800; }
+  .map .lock span { font-size: 26px; display: block; }
+  /* the Wardrobe: your cat in its outfit beside the shop */
+  .ward { width: min(900px, 100%); display: grid; gap: 8px; }
+  .wardMain { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 10px; }
+  .ward .me { background: var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 8px; }
+  .ward .me canvas { width: 180px; height: 120px; max-width: 100%; }
+  .ward .name { display: grid; gap: 2px; font-size: 13px; width: 100%; } .ward .name input { width: 100%; min-width: 0; }
+  .shop { display: grid; gap: 8px; align-content: start; }
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
+  .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+  .act.buy { background: var(--accent); color: #2a1a00; }
+  .act:disabled { opacity: .5; cursor: default; }
+  .bar { width: 90px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin: 4px auto 0; } .bar i { display: block; height: 100%; background: var(--accent); }
   .big { background: var(--accent); color: #2a1a00; border: 0; border-radius: 999px; padding: 12px 28px; font-weight: 800; font-size: 19px; box-shadow: 0 4px 0 #b8901a; }
   .big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8901a; }
+  .laps { display: flex; gap: 4px; align-items: center; font-weight: 700; }
+  .laps button { background: var(--card); border: 2px solid transparent; border-radius: 999px; min-width: 40px; padding: 6px 10px; font-weight: 800; }
+  .laps button[aria-pressed="true"] { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .ghost { background: var(--card); border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 700; }
   .best { color: var(--muted); font-size: 14px; }
 
@@ -79,7 +115,9 @@
   @keyframes beat { to { transform: scale(1.12); } }
 
   table { border-collapse: collapse; width: 100%; }
-  td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .standingsRow { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 12px; align-items: end; }
+  #podium { width: 100%; height: 160px; display: block; }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
   td:first-child { font-weight: 800; width: 3em; }
   tr.me td { color: var(--accent); font-weight: 800; }
   td canvas { width: 45px; height: 30px; vertical-align: middle; margin: -6px 6px -6px 0; }
@@ -89,6 +127,7 @@
   #medal .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
   #medal .star { display: grid; justify-items: center; color: var(--accent); font-size: 34px; line-height: 1; animation: pop .3s ease both; }
   #medal .star small { font-size: 11px; color: var(--ink); }
+  #medal .star { width: 84px; text-align: center; } /* the same width whatever the label, so the stars sit evenly */
   #medal .star.off { color: rgba(255,255,255,.22); }
   #medal .star.off small { color: var(--muted); }
   @keyframes stamp { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } }
@@ -117,7 +156,7 @@
 
   /* Phones held sideways are short: every screen must fit without scrolling (e2e checks it). */
   @media (max-height: 500px) {
-    #menu, #results, #lobby, #search, #pause, #guide { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    #menu, #wardrobe, #results, #lobby, #search, #pause, #guide { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
     .panel { gap: 7px; }
     h1 { font-size: 28px; }
     .sub, .best { font-size: 13px; }
@@ -125,18 +164,22 @@
     .cat { font-size: 11px; padding: 2px 2px 4px; }
     .cat canvas { width: 60px; height: 40px; }
     .cats { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
-    .city { padding: 6px 12px; font-size: 14px; }
+    .home .me canvas { width: 96px; height: 64px; }
+    .ward .me canvas { width: 150px; height: 100px; } .ward .me { gap: 4px; } .items, .wardMain { gap: 6px; } .shop { gap: 6px; }
     .name input, #code { padding: 6px 10px; }
     .big { padding: 8px 20px; font-size: 16px; }
     .ghost { padding: 8px 16px; }
     #medal .stamp { font-size: 40px; }
     #medal .star { font-size: 26px; }
     td { padding: 3px 8px; }
+    #podium { height: 128px; }
     .tips { gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     .tips li { font-size: 12px; }
     .tips li span { font-size: 18px; }
     .people canvas { width: 45px; height: 30px; }
   }
+  /* the smallest phones: the play row, code box included, stays on one line */
+  @media (max-width: 700px) { .standingsRow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 6px; } td { padding: 3px 5px; } .home .big { padding: 8px 14px; } .home .ghost { padding: 8px 12px; } .home #code { width: 6em; } }
 
   #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
@@ -145,17 +188,18 @@
 </head>
 <body>
 <section id="menu" aria-label="Main menu">
-  <div class="panel">
-    <div>
-      <h1>Zoom<span>ies</span> <button class="mute inline" id="howTo" aria-label="How to play">❓</button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button></h1>
-      <p class="sub">Cats racing across famous cities. Grab the boxes, mess with the others, first over the line after 2 laps wins.</p>
+  <div class="home">
+    <div class="top">
+      <h1 id="logo">Zoom<span>ies</span></h1>
+      <form id="keyForm" hidden><input id="key" type="password" autocomplete="off" aria-label="Code" placeholder="code"></form><span class="grow"></span>
+      <span class="pill" id="starsPill"></span><span class="pill" id="fishPill"></span>
+      <button class="mute inline" id="howTo" aria-label="How to play">❓</button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button>
     </div>
-    <div class="row">
-      <div class="city">🗼 Paris <small>· rooftops, awnings and the Eiffel Tower</small></div>
-      <label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label>
-      <span class="best" id="best"></span>
+    <div class="homeMain">
+      <div class="me"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><button class="ghost" id="wardrobeBtn">👗 Wardrobe</button></div>
+      <div class="maps" id="maps" role="group" aria-label="Pick a city"></div>
     </div>
-    <div class="cats" id="cats" role="group" aria-label="Pick your cat"></div>
+    <div class="row" style="justify-content:space-between"><span class="best" id="best"></span><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
     <div class="row">
       <button class="big alt" id="quick">⚡ Quick play</button>
       <button class="big" id="host">Race friends</button>
@@ -166,6 +210,19 @@
       </form>
     </div>
     <p class="err" id="menuErr" role="alert"></p>
+  </div>
+</section>
+
+<section id="wardrobe" hidden aria-label="Wardrobe">
+  <div class="ward">
+    <div class="top"><h1>Ward<span>robe</span></h1><span class="grow"></span><span class="pill" id="wardFish"></span><button class="big" id="closeWardrobe">Done</button></div>
+    <div class="wardMain">
+      <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label></div>
+      <div class="shop">
+        <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cats">🐱 Cats</button><button data-tab="hats">🎩 Hats</button><button data-tab="collars">🎀 Collars</button></div>
+        <div class="items" id="cats" role="group" aria-label="Cats, hats and collars"></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -187,6 +244,7 @@
     </div>
     <p class="sub" id="lobbyStatus" aria-live="polite"></p>
     <ul class="people" id="people" aria-label="Who's in"></ul>
+    <div class="row"><div class="laps" id="lobbyMap" role="group" aria-label="City"></div><div class="laps" id="lobbyLaps" role="group" aria-label="Laps"></div></div>
     <div class="cats small" id="lobbyCats" role="group" aria-label="Pick your cat"></div>
     <div class="row">
       <button class="big" id="startRace">Start race</button>
@@ -218,7 +276,7 @@
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h1>How to <span>play</span></h1><button class="big" id="closeGuide">Got it</button></div>
-    <p class="sub">2 laps over the rooftops of Paris. Tap JUMP for gaps and walls. Run through ❓ boxes for power-ups, then tap the right button to use one: the further back you are, the better they get. Keys: Space jumps, Enter uses a power-up, Esc pauses.</p>
+    <p class="sub">JUMP for gaps and walls; ❓ boxes give power-ups (better the further back you are); 🐟 buy outfits. Keys: Space, Enter, Esc. <b>★ Stars unlock cities:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every 🐟 in a lap · Untouchable, a lap without a hit.</p>
     <ul class="tips" id="tips"></ul>
   </div>
 </section>
@@ -228,7 +286,8 @@
     <h1 id="resultTitle"></h1>
     <p class="sub" id="resultSub"></p>
     <div id="medal" aria-live="polite"></div>
-    <table id="standings"></table>
+    <div class="reward" id="reward" role="status"></div>
+    <div class="standingsRow"><canvas id="podium" role="img" aria-label="The podium: the first three cats home"></canvas><table id="standings"></table></div>
     <div class="row">
       <button class="big" id="again">Race again</button>
       <button class="ghost" id="toMenu">🏠 Main menu</button>

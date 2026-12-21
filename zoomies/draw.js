@@ -1,8 +1,11 @@
 // Everything on the canvas is drawn here from shapes: no image files. World units are pixels at 32 px per tile.
 import { ROWS } from "./tracks.js";
-import { T, CAT_W, CAT_H, LAPS, POWERS, EFFECT, tile, placeOf } from "./sim.js";
+import { T, CAT_W, CAT_H, EFFECT, tile, placeOf } from "./sim.js";
+import { OUT, ell, poly, line, hash } from "./paint.js";
+import { drawOutfit } from "./outfits.js";
 
-const OUT = "#1d1530";
+export { hash };
+
 // Each breed: colours and markings (look), its silhouette (body), how it runs (gait), what it does on the start
 // line (idle) and at the finish (win). body: len and girth are the body's half-length and half-height, leg is
 // the leg length, head the head's radius, ear how much bigger than usual its ears are, tail the tail's width and
@@ -27,19 +30,6 @@ export const CATS = [
     body: { len: 12, girth: 8.6, leg: 5.5, head: 9, ear: 0, tail: 5, tailLen: 0.85 }, gait: { freq: 1.1, stride: 3, bob: 0.8, waddle: 0.07 }, idle: "loaf", win: "buddha" },
 ];
 
-const ell = (ctx, x, y, rx, ry, fill, stroke = true) => {
-  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) ctx.stroke();
-};
-const poly = (ctx, pts, fill) => {
-  ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-  ctx.fillStyle = fill; ctx.fill(); ctx.stroke();
-};
-const line = (ctx, x1, y1, x2, y2, color, width) => {
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
-};
-
 // ---- the start and the finish, on screen only. The sim starts all 4 cats on one spot and runs them on past the line.
 const SPREAD = [-60, -20, 20, 60];
 // For the countdown the cats stand a cat-width apart, then slide together over the first 0.6 s.
@@ -47,10 +37,10 @@ export const startSpread = (i, t) => (t < 0 ? 1 : (1 - Math.min(1, t / 0.6)) ** 
 const stopAt = (i) => 118 + (SPREAD[i] ?? 0); // px past the finish where a cat comes to rest, each in its own spot
 // Where cat r, at sim x, is drawn (and where the camera looks for your cat).
 export function shownX(w, r, x) {
-  const F = LAPS * w.W, s = stopAt(r.i);
+  const F = w.laps * w.W, s = stopAt(r.i);
   return x < F ? x + startSpread(r.i, w.t) : F + s * (1 - Math.exp(-(x - F) / s)); // skids to a stop
 }
-const home = (w, r, x) => x >= LAPS * w.W + stopAt(r.i) * 1.2; // stopped enough for its victory pose
+const home = (w, r, x) => x >= w.laps * w.W + stopAt(r.i) * 1.2; // stopped enough for its victory pose
 
 // ---- the rig. Points are relative to the middle of the feet, facing right.
 const bodyY = (B) => -(B.leg + 1) - B.girth * 0.67;
@@ -126,7 +116,7 @@ function poseOf(C, st, t, k, rt) {
 }
 
 // A cat facing right in its 30x26 box at (x, y). st: phase (run cycle), vy, ground, t and the status effects;
-// idle (the countdown), win (at rest past the line) or pose (a pose by name) pick a personality pose.
+// idle (the countdown), win (at rest past the line) or pose (a pose by name) pick a personality pose; outfit: { hat, collar } ids.
 export function drawCat(ctx, cat, x, y, st = {}) {
   const C = CATS[cat], B = C.body, G = C.gait, t = st.t ?? 0;
   const rt = st.reactT ?? 99, k = st.react;
@@ -262,6 +252,7 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   if (P.tongue > 0.05) ell(ctx, 7.3, 4.2 + 1.6 * P.tongue, 1.3, 0.9 + 1.6 * P.tongue, "#e7708a");
   poly(ctx, [[7, 1.5], [8.6, 1.5], [7.8, 2.6]], "#e7708a");
   line(ctx, 7, 3, 14, 2, "rgba(255,255,255,.75)", 0.7); line(ctx, 7, 4, 14, 5, "rgba(255,255,255,.75)", 0.7);
+  drawOutfit(ctx, st.outfit); // hat and collar (outfits.js), in the head's frame so they move with it
   ctx.restore(); // head
   ctx.restore(); // body
   ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
@@ -275,10 +266,7 @@ export function drawCat(ctx, cat, x, y, st = {}) {
     ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
   }
 
-  if (st.sits) { // riding a cardboard box on wheels
-    ctx.lineWidth = 1.4; poly(ctx, [[-15, -16], [15, -16], [14, -4], [-14, -4]], "#c99a5c"); line(ctx, -15, -16, -20, -21, OUT, 1.4); line(ctx, 15, -16, 20, -21, OUT, 1.4);
-    for (const wx of [-9, 9]) { ell(ctx, wx, -3.5, 3.5, 3.5, "#3a3a44"); line(ctx, wx, -3.5, wx + Math.cos(run) * 3, -3.5 + Math.sin(run) * 3, "#bbb", 1); }
-  }
+  if (st.sits) (st.ride ?? box)(ctx, run, t); // riding a cardboard box on wheels, or the map's own ride (theme.ride)
   if (st.stun && k !== "tangled") for (let n = 0; n < 3; n++) {
     const a = t * 6 + (n * Math.PI * 2) / 3;
     ctx.fillStyle = "#ffd23f"; ctx.font = "8px sans-serif"; ctx.fillText("★", 6 + Math.cos(a) * 9, -32 + Math.sin(a) * 3);
@@ -295,6 +283,12 @@ export function drawCat(ctx, cat, x, y, st = {}) {
   ctx.restore();
 }
 
+// The Sits ride: a cardboard box on wheels. Drawn over the cat at its feet, facing right; run turns the wheels.
+function box(ctx, run) {
+  ctx.lineWidth = 1.4; poly(ctx, [[-15, -16], [15, -16], [14, -4], [-14, -4]], "#c99a5c"); line(ctx, -15, -16, -20, -21, OUT, 1.4); line(ctx, 15, -16, 20, -21, OUT, 1.4);
+  for (const wx of [-9, 9]) { ell(ctx, wx, -3.5, 3.5, 3.5, "#3a3a44"); line(ctx, wx, -3.5, wx + Math.cos(run) * 3, -3.5 + Math.sin(run) * 3, "#bbb", 1); }
+}
+
 function drawPigeon(ctx, x, y, t) {
   ctx.save(); ctx.translate(x, y); ctx.strokeStyle = OUT; ctx.lineWidth = 1.3;
   const flap = Math.sin(t * 22) * 7;
@@ -307,143 +301,79 @@ function drawPigeon(ctx, x, y, t) {
   ctx.restore();
 }
 
-// ---- city
-export const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
-
-function skyline(ctx, camX, viewW, para, step, base, color, windows) {
-  const off = camX * para, first = Math.floor(off / step) - 1;
-  for (let k = first; k < first + viewW / step + 3; k++) {
-    const h = 60 + hash(k * 7 + step) * 110, x = k * step - off, wd = step * (0.7 + hash(k) * 0.3);
-    ctx.fillStyle = color;
-    ctx.fillRect(x, base - h, wd, h + 400);
-    ctx.beginPath(); ctx.moveTo(x - 3, base - h); ctx.lineTo(x + 8, base - h - 14); ctx.lineTo(x + wd - 8, base - h - 14); ctx.lineTo(x + wd + 3, base - h); ctx.fill();
-    if (hash(k * 3) > 0.8) { ctx.beginPath(); ctx.arc(x + wd / 2, base - h - 12, wd / 3, Math.PI, 0); ctx.fill(); }
-    if (windows) for (let wy = base - h + 12; wy < base; wy += 22) for (let wx = x + 6; wx < x + wd - 8; wx += 14) {
-      if (hash(k * 131 + wx * 7 + wy) > 0.55) { ctx.fillStyle = "rgba(255,214,140,.55)"; ctx.fillRect(wx, wy, 6, 9); }
+// The results podium: 2nd, 1st, 3rd on blocks and 4th on the floor beside them, each cat in its own manner (the
+// winner its victory pose, the others their idle habit), moving. cats: [{ cat, place }] for the cats home so far.
+// Sizes come from each pose's still frame, so a cat doesn't grow and shrink as it moves.
+const PODIUM = [[2, 0.3, "#dfe4ec"], [1, 0.44, "#ffd23f"], [3, 0.2, "#e39a5c"], [4, 0, null]]; // place, block height, colour
+export function drawPodium(ctx, wd, ht, cats, now) {
+  ctx.clearRect(0, 0, wd, ht);
+  const slot = wd / 4.2, base = ht - 4, catH = ht * 0.5;
+  ctx.lineJoin = "round";
+  PODIUM.forEach(([place, h, color], k) => {
+    const x = k * slot * 1.05 + (k === 3 ? slot * 0.1 : 0), top = base - h * ht;
+    if (color) {
+      ctx.fillStyle = color; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x + 2, top, slot - 4, base - top, [6, 6, 0, 0]); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(29,21,48,.75)"; ctx.font = `900 ${Math.round(Math.min(slot * 0.4, (base - top) * 0.7))}px ui-rounded, system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(place, x + slot / 2, (top + base) / 2 + 1);
     }
-  }
+    const who = cats.find((c) => c.place === place);
+    if (!who) return;
+    const pose = place === 1 ? CATS[who.cat].win : CATS[who.cat].idle, still = { phase: 1, pose, t: stillT(pose) };
+    const fit = fitCat(who.cat, slot - 4, catH * (place === 4 ? 0.8 : 1), still);
+    ctx.save(); ctx.translate(x + 2, top - catH * (place === 4 ? 0.8 : 1)); ctx.scale(fit.s, fit.s);
+    drawCat(ctx, who.cat, fit.x, fit.y, { phase: 1, pose, t: now / 1000 + place * 0.7 });
+    ctx.restore();
+  });
+  ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(0, base, wd, 3); // the floor
 }
 
-function eiffel(ctx, cx, baseY) {
-  ctx.save(); ctx.strokeStyle = "#6e4526"; ctx.fillStyle = "rgba(122,80,44,.55)"; ctx.lineWidth = 3;
-  const H = 9 * T, legW = 7 * T;
-  ctx.beginPath();
-  ctx.moveTo(cx - legW, baseY); ctx.quadraticCurveTo(cx - legW * 0.35, baseY - H * 0.45, cx - 10, baseY - H);
-  ctx.lineTo(cx, baseY - H - 40); ctx.lineTo(cx + 10, baseY - H);
-  ctx.quadraticCurveTo(cx + legW * 0.35, baseY - H * 0.45, cx + legW, baseY);
-  ctx.lineTo(cx + legW * 0.55, baseY); ctx.quadraticCurveTo(cx, baseY - H * 0.32, cx - legW * 0.55, baseY);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  for (let k = 1; k < 9; k++) { // lattice
-    const y = baseY - (H * k) / 9, half = legW * (1 - k / 9.5) * 0.8;
-    line(ctx, cx - half, y, cx + half, y, "rgba(110,69,38,.7)", 1.5);
-  }
+// How far a cat still racing got, for the standings. Never 100%: that's only for a cat over the line.
+export const howFar = (p) => `${Math.min(99, Math.floor(p * 100))}% there`;
+
+// A fish, centred on x, y, nose to the left (the way the cats come from).
+export function drawFish(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 1.4;
+  poly(ctx, [[5, 0], [12, -6], [12, 6]], "#5fa8d3"); // tail
+  ell(ctx, -1, 0, 8, 5, "#8fd0f0");
+  ctx.fillStyle = OUT; ctx.beginPath(); ctx.arc(-5, -1, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-1, 0, 3.5, -0.8, 0.8); ctx.stroke();
   ctx.restore();
 }
 
-function cathedral(ctx, x0) {
-  ctx.save(); ctx.fillStyle = "rgba(150,140,128,.75)"; ctx.strokeStyle = "rgba(90,82,74,.9)"; ctx.lineWidth = 2;
-  for (const tx of [x0 + 14 * T, x0 + 19 * T]) { ctx.fillRect(tx, 1 * T, 3 * T, 4 * T); ctx.strokeRect(tx, 1 * T, 3 * T, 4 * T); }
-  ctx.fillRect(x0 + 17 * T, 3 * T, 2 * T, 2 * T);
-  ctx.beginPath(); ctx.arc(x0 + 18 * T, 4 * T, 18, 0, Math.PI * 2); ctx.fillStyle = "rgba(120,90,160,.8)"; ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
-
-function arc(ctx, x0) {
-  ctx.save(); ctx.fillStyle = "rgba(205,190,160,.6)";
-  const x = x0 + 20 * T, y = 2 * T, wd = 8 * T, h = 7 * T;
-  ctx.beginPath(); ctx.rect(x, y, wd, h); ctx.moveTo(x + wd * 0.3, y + h); ctx.lineTo(x + wd * 0.3, y + h * 0.5);
-  ctx.arc(x + wd / 2, y + h * 0.5, wd * 0.2, Math.PI, 0); ctx.lineTo(x + wd * 0.7, y + h); ctx.fill("evenodd");
-  ctx.fillStyle = "rgba(170,150,120,.6)"; ctx.fillRect(x - 6, y, wd + 12, 14);
-  ctx.restore();
-}
-
-// A river boat across the Seine's 3-tile gap: its striped canopy is what a cat bounces off.
-function boat(ctx, x) {
-  const y = ROWS * T - 22;
-  ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.moveTo(x - 4, y + 10); ctx.lineTo(x + 3 * T + 4, y + 10); ctx.lineTo(x + 3 * T - 6, y + 24); ctx.lineTo(x + 6, y + 24); ctx.fill();
-  for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? "#f6efe3" : "#2f6fd6"; ctx.fillRect(x + k * 8, y, 8, 8); }
-  ctx.fillStyle = "#2b2f3d"; ctx.fillRect(x, y, 3 * T, 2);
-}
-
-function drawTile(ctx, w, ch, c, r, x, y, stone) {
-  const above = tile(w, c, r - 1);
-  if (ch === "#") {
-    ctx.fillStyle = stone ? "#c8c0b2" : "#eadcc0"; ctx.fillRect(x, y, T, T);
-    if (above !== "#") { // mansard roof
-      ctx.fillStyle = stone ? "#7d7668" : "#6c7d95"; ctx.fillRect(x, y, T, 11);
-      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(x, y, T, 2);
-      if (c % 3 === 0 && !stone) { ctx.fillStyle = "#56677f"; ctx.fillRect(x + 10, y + 3, 12, 8); ctx.fillStyle = "#ffe0a3"; ctx.fillRect(x + 13, y + 5, 6, 6); }
-    } else {
-      ctx.fillStyle = stone ? "#5d5468" : "#3d4f73";
-      if (stone) { ctx.beginPath(); ctx.moveTo(x + 10, y + 26); ctx.lineTo(x + 10, y + 12); ctx.arc(x + 16, y + 12, 6, Math.PI, 0); ctx.lineTo(x + 22, y + 26); ctx.fill(); }
-      else {
-        ctx.fillRect(x + 10, y + 6, 12, 19);
-        ctx.fillStyle = hash(c * 31 + r) > 0.6 ? "#ffd690" : "#5c7199"; ctx.fillRect(x + 12, y + 8, 8, 15);
-        ctx.fillStyle = "#2b2f3d"; ctx.fillRect(x + 7, y + 24, 18, 2);
-      }
-    }
-    ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.fillRect(x, y + T - 1, T, 1);
-  } else if (ch === "B") {
-    ctx.fillStyle = "#c4623f"; ctx.fillRect(x + 4, y, T - 8, T);
-    ctx.fillStyle = "rgba(0,0,0,.18)";
-    for (let k = 6; k < T; k += 8) ctx.fillRect(x + 4, y + k, T - 8, 1.5);
-    if (above !== "B") { ctx.fillStyle = "#e08a5a"; ctx.fillRect(x + 7, y - 6, 7, 7); ctx.fillRect(x + 18, y - 6, 7, 7); ctx.fillStyle = "#9b4426"; ctx.fillRect(x + 2, y, T - 4, 4); }
-  } else if (ch === "=") { // café awning
-    for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "#f6efe3" : "#d64545"; ctx.fillRect(x + k * 8, y, 8, 9); }
-    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + k * 8 + 4, y + 9, 4, 0, Math.PI); ctx.fillStyle = k % 2 ? "#f6efe3" : "#d64545"; ctx.fill(); }
-    ctx.fillStyle = "#2b2f3d"; ctx.fillRect(x, y, T, 2);
-  } else if (ch === "E") { // Eiffel girder
-    ctx.fillStyle = "#8a5a34"; ctx.fillRect(x, y, T, 3); ctx.fillRect(x, y + 10, T, 2);
-    line(ctx, x, y + 3, x + T / 2, y + 10, "#8a5a34", 1.6); line(ctx, x + T / 2, y + 10, x + T, y + 3, "#8a5a34", 1.6);
-  } else if (ch === "z") { // zipline after the clothesline snaps
-    line(ctx, x, y + 2, x + T, y + 2, "#6b4a2b", 3);
-    ctx.fillStyle = c % 2 ? "#ffd23f" : "#45a6ff"; ctx.beginPath(); ctx.moveTo(x + 8, y + 3); ctx.lineTo(x + 16, y + 3); ctx.lineTo(x + 12, y + 10); ctx.fill();
-  }
+// A city's picture for the home screen: its track around its cover landmark (map.cover), fitted to the canvas height.
+export function drawMapThumb(ctx, map, wd, ht) {
+  const w = { track: map, laps: 2, W: map.cols * T, t: 1, twist: false, boxes: [], ents: [], runners: [] };
+  const d = map.decos.find((d) => d.kind === map.cover), s = ht / ((ROWS + 1) * T), viewW = wd / s, camX = (d.c + d.cols / 2) * T - viewW / 2;
+  ctx.setTransform(s, 0, 0, s, -camX * s, T * s);
+  drawWorld(ctx, w, 0, camX, viewW, 1, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 export function drawWorld(ctx, w, me, camX, viewW, alpha, now) {
   const viewTop = -T, viewH = (ROWS + 1) * T;
-  // sky and parallax city
-  const g = ctx.createLinearGradient(0, viewTop, 0, viewTop + viewH);
-  g.addColorStop(0, w.twist ? "#1f2457" : "#3b3f8f"); g.addColorStop(0.6, w.twist ? "#a35a7e" : "#e27b7b"); g.addColorStop(1, "#ffc48a");
-  ctx.fillStyle = g; ctx.fillRect(camX, viewTop, viewW, viewH);
-  ctx.save(); ctx.translate(camX, 0);
-  ctx.fillStyle = "rgba(255,236,190,.85)"; ctx.beginPath(); ctx.arc(viewW * 0.78, 2 * T, 34, 0, Math.PI * 2); ctx.fill();
-  skyline(ctx, camX, viewW, 0.15, 90, 9 * T, "#6e5a8e", false);
-  skyline(ctx, camX, viewW, 0.4, 130, 10 * T, "#53466e", true);
-  ctx.restore();
+  w.track.theme.sky(ctx, w, camX, viewW, viewTop, viewH, now);
 
   const W = w.W, lapX = Math.floor(camX / W) * W;
   for (const L of [lapX, lapX + W]) for (const d of w.track.decos) {
     const x0 = L + d.c * T;
     if (x0 > camX + viewW + 8 * T || x0 + d.cols * T < camX - 8 * T) continue;
-    if (d.kind === "eiffel") eiffel(ctx, x0 + 17 * T, 9 * T);
-    if (d.kind === "cathedral") cathedral(ctx, x0);
-    if (d.kind === "arc") arc(ctx, x0);
-    if (d.kind === "seine") { ctx.fillStyle = "#3a78b8"; ctx.fillRect(x0 + 14 * T, 10.4 * T, 3 * T, 2 * T); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(x0 + 14 * T + ((now / 20) % 30), 10.6 * T, 20, 2); boat(ctx, x0 + 14 * T); }
+    w.track.theme.deco(ctx, w, d, x0, now);
   }
 
-  // tiles
-  const cathedralAt = w.track.decos.find((d) => d.kind === "cathedral"), seineAt = w.track.decos.find((d) => d.kind === "seine");
+  // tiles, then the map's extras along each column (a gap's bounce pad, ...), then the start line over them
+  const theme = w.track.theme;
   for (let c = Math.floor(camX / T) - 1; c <= Math.ceil((camX + viewW) / T); c++) {
     const lc = ((c % w.track.cols) + w.track.cols) % w.track.cols;
-    const stone = cathedralAt && lc >= cathedralAt.c + 10 && lc < cathedralAt.c + 22;
     for (let r = 0; r < ROWS; r++) {
       const ch = tile(w, c, r);
-      if (ch === ".") continue;
-      drawTile(ctx, w, ch, c, r, c * T, r * T, stone);
+      if (ch !== ".") theme.tile(ctx, w, ch, c, r, c * T, r * T, lc);
     }
-    const river = seineAt && lc >= seineAt.c + 14 && lc < seineAt.c + 17; // the Seine has a boat instead
-    if (tile(w, c, ROWS - 1) === "." && !river) drawTile(ctx, w, "=", c, ROWS - 1, c * T, ROWS * T - 22); // a gap's bouncy awning
+    theme.column(ctx, w, c, lc, now);
     if (lc === 0) { // start / finish line
       for (let k = 0; k < 18; k++) { ctx.fillStyle = k % 2 ? "#111" : "#fff"; ctx.fillRect(c * T + (k % 2) * 5, 4 * T + k * 9.5, 5, 9.5); ctx.fillRect(c * T + ((k + 1) % 2) * 5, 4 * T + k * 9.5, 5, 9.5); }
       ctx.fillStyle = "#d64545"; ctx.fillRect(c * T - 2, 3 * T, 14, 12);
-    }
-    const raw = w.track.rows[6][lc];
-    if (raw === "z" && !w.twist && w.track.rows[6][lc - 1] !== "z") { // lap 1: a clothesline with laundry, strung too high to use
-      const n = w.track.rows[6].indexOf("=", lc) - lc, x1 = c * T, x2 = x1 + n * T;
-      ctx.beginPath(); ctx.moveTo(x1, 3 * T); ctx.quadraticCurveTo((x1 + x2) / 2, 4 * T, x2, 3 * T); ctx.strokeStyle = "#ddd"; ctx.lineWidth = 1.5; ctx.stroke();
-      ["#45a6ff", "#ffd23f", "#f78fb3", "#8bd36a", "#fff"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x1 + (k + 1) * (x2 - x1) / 6 - 7, 3.3 * T + Math.sin(k) * 3, 14, 16); });
     }
   }
 
@@ -458,9 +388,19 @@ export function drawWorld(ctx, w, me, camX, viewW, alpha, now) {
     ctx.fillStyle = "#5b3a1a"; ctx.font = "bold 13px ui-rounded, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("?", x + 16, y + 20);
   }
 
+  // fish: the ones this cat hasn't eaten this lap (everyone has their own)
+  const ate = w.runners[me]?.ate ?? [];
+  for (const L of [lapX, lapX + W]) (w.fish ?? []).forEach((f, k) => {
+    const x = L + f.c * T + 16;
+    if (ate.includes(k) || x < camX - T || x > camX + viewW + T) return;
+    drawFish(ctx, x, f.r * T + 16 + Math.sin(now / 300 + f.c) * 2.5, 1);
+  });
+
   // power-up leftovers
   for (const e of w.ents) {
     ctx.strokeStyle = OUT; ctx.lineWidth = 1.3;
+    const own = w.track.theme.ents?.[e.kind]; // the map's reskin of this leftover
+    if (own) { own(ctx, e, now); continue; }
     if (e.kind === "cucumber") { ell(ctx, e.x + 11, e.y + 8, 11, 5, "#4f9a3a"); ell(ctx, e.x + 6, e.y + 7, 1.5, 1, "#9bd67a", false); ell(ctx, e.x + 14, e.y + 9, 1.5, 1, "#9bd67a", false); }
     if (e.kind === "milk") { ctx.save(); ctx.globalAlpha = Math.min(1, e.ttl); ell(ctx, e.x + 14, e.y + 4, 18, 4.5, "#fdfdfb", false); ell(ctx, e.x + 9, e.y + 3, 5, 1.2, "#cfe0ff", false); ctx.restore(); }
     if (e.kind === "yarn") {
@@ -497,8 +437,8 @@ export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
     const react = fx?.react[r.i], landAt = fx?.land[r.i];
     drawCat(ctx, r.cat, x, y, {
       phase: x / 9, ground: r.ground || !!r.sits, vy: r.vy, t: now / 1000, flip: r.vx < -20,
-      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, shield: r.shield > 0, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
-      slow: r.slow > 0, laser: r.laser > 0, idle: w.t < 0, win: home(w, r, simX), react: react?.kind, reactT: react ? fx.time - react.t : 99, landT: landAt != null ? fx.time - landAt : 99,
+      stun: r.stun > 0, dizzy: r.dizzy > 0, sits: r.sits > 0, ride: w.track.theme.ride, shield: r.shield > 0, zoom: r.zoom > 0, pigeon: r.pigeon > 0,
+      slow: r.slow > 0, laser: r.laser > 0, outfit: w.outfits?.[r.i], idle: w.t < 0, win: home(w, r, simX), react: react?.kind, reactT: react ? fx.time - react.t : 99, landT: landAt != null ? fx.time - landAt : 99,
     });
     ctx.globalAlpha = 1;
     if (r.i === me) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x + 10, y - 16); ctx.lineTo(x + 20, y - 16); ctx.lineTo(x + 15, y - 10); ctx.fill(); }
@@ -542,12 +482,13 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
     ctx.fillText(icon, 48 + Math.cos(end) * rad, 46 + Math.sin(end) * rad);
     ctx.textBaseline = "top";
   });
-  const lap = Math.min(r.lap + 1, LAPS);
-  text(lap === LAPS ? "FINAL LAP" : `Lap ${lap}/${LAPS}`, 90, 22, 17, lap === LAPS ? "#ffd23f" : "#fff");
+  const lap = Math.min(r.lap + 1, w.laps);
+  text(lap === w.laps ? "FINAL LAP" : `Lap ${lap}/${w.laps}`, 90, 22, 17, lap === w.laps ? "#ffd23f" : "#fff");
   text(fmt(Math.max(0, r.done ?? w.t)), 90, 44, 15);
+  drawFish(ctx, 98, 76, 0.9); text(`${r.fish}`, 112, 68, 15, "#8fd0f0");
 
   // race progress: one dot per cat
-  const bx = cssW * 0.3, bw = cssW * 0.4, by = 22, total = LAPS * w.W;
+  const bx = cssW * 0.3, bw = cssW * 0.4, by = 22, total = w.laps * w.W;
   ctx.fillStyle = "rgba(20,12,40,.45)"; ctx.fillRect(bx, by - 3, bw, 6);
   ctx.fillStyle = "#fff"; ctx.fillRect(bx + bw / 2 - 1, by - 7, 2, 14);
   for (const o of [...w.runners].sort((a, b) => (a.i === me) - (b.i === me))) { // a little head for each cat, yours on top
@@ -590,4 +531,3 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
   ctx.textBaseline = "alphabetic";
 }
 
-export const POWER_LABEL = (k) => (k ? `${POWERS[k][1]} ${POWERS[k][0]}` : "");

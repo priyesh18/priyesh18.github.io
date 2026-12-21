@@ -1,11 +1,15 @@
 // Visual-only juice: particles, shockwaves, afterimages, screen shake and flashes.
 // Driven by the sim's events and each cat's state; it never changes the race, so it can use Math.random freely.
-import { CAT_W, CAT_H, T, POWERS } from "./sim.js";
-import { drawCat, hash } from "./draw.js";
+import { CAT_W, CAT_H, T, powerOf } from "./sim.js";
+import { drawCat, hash, shownX } from "./draw.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const center = (r) => [r.x + CAT_W / 2, r.y + CAT_H / 2];
+// Effects sit where the cat is drawn (shownX), not at its sim x: past the finish the sim runs on while the cat skids to a stop.
+const shown = (w, r) => shownX(w, r, r.x);
+// A map's reskin of an effect (theme.fx): particle colours for milk and catnip, the word Sits pops up.
+const look = (w, k, dflt) => w.track.theme.fx?.[k] ?? dflt;
+const center = (w, r) => [shown(w, r) + CAT_W / 2, r.y + CAT_H / 2];
 const font = (size) => `900 ${size}px ui-rounded, system-ui, sans-serif`;
 
 export const createFx = () => ({ parts: [], rings: [], react: [], land: [], trails: [[], [], [], []], shake: 0, flash: null, time: 0 });
@@ -22,12 +26,12 @@ function burst(fx, x, y, n, o) {
   }
 }
 const ring = (fx, x, y, max, color, life = 0.5, width = 5, delay = 0) => fx.rings.push({ x, y, max, color, life, total: life, width, delay });
-// A floating label that rides along with cat `follow`, so a running cat doesn't leave it behind.
+// A floating label that rides along with cat `follow` as it's drawn, so a running cat doesn't leave it behind.
 const pop = (fx, x, y, text, color = "#fff", size = 18, life = 1, follow = null) =>
   fx.parts.push({ x, y, vx: rnd(-10, 10), vy: -55, g: 0, drag: 1.5, life, max: life, size, color, shape: "text", text, rot: 0, vr: 0, delay: 0, follow });
 // A label above a cat, for the app's own moments (overtakes, nice jumps).
-export const fxPop = (fx, r, text, color, size = 22) => pop(fx, r.x + CAT_W / 2, r.y - 26, text, color, size, 1.1, r.i);
-export const fxConfetti = (fx, r, n = 60) => burst(fx, r.x + CAT_W / 2, r.y - 30, n, { speed: [150, 460], angle: -Math.PI / 2, spread: 1.1, g: 500, drag: 0.6, life: 2, size: [4, 8], color: CONFETTI, shape: "shard" });
+export const fxPop = (fx, w, r, text, color, size = 22) => pop(fx, shown(w, r) + CAT_W / 2, r.y - 26, text, color, size, 1.1, r.i);
+export const fxConfetti = (fx, w, r, n = 60) => burst(fx, shown(w, r) + CAT_W / 2, r.y - 30, n, { speed: [150, 460], angle: -Math.PI / 2, spread: 1.1, g: 500, drag: 0.6, life: 2, size: [4, 8], color: CONFETTI, shape: "shard" });
 const flash = (fx, color, life = 0.3) => (fx.flash = { color, life, total: life });
 const shake = (fx, n) => (fx.shake = Math.max(fx.shake, n));
 
@@ -39,7 +43,7 @@ export function fxEvents(fx, w, me) {
   for (const e of w.events) {
     const r = e.i != null ? w.runners[e.i] : null, mine = e.i === me;
     if (!r) { if (e.type === "twist") flash(fx, "#ffffff", 0.25); continue; }
-    const [x, y] = center(r);
+    const [x, y] = center(w, r), rx = x - CAT_W / 2;
     if (e.type === "land") {
       fx.land[e.i] = fx.time;
       const hard = e.vy > 750;
@@ -56,7 +60,7 @@ export function fxEvents(fx, w, me) {
     }
 
     if (e.type === "use") {
-      const k = e.kind, [name, icon] = POWERS[k];
+      const k = e.kind, [name, icon] = powerOf(w.track, k);
       pop(fx, x, r.y - 18, mine ? `${icon} ${name}!` : icon, "#fff", mine ? 20 : 22, 1.1, e.i);
       if (mine) flash(fx, "#ffffff", 0.12);
       if (k === "zoomies") {
@@ -65,15 +69,15 @@ export function fxEvents(fx, w, me) {
         if (mine) { flash(fx, "#ffd23f", 0.3); shake(fx, 5); }
       }
       if (k === "nine") { ring(fx, x, y, 70, "#ff8fc0", 0.5, 6); burst(fx, x, y, 12, { speed: [90, 180], drag: 2.5, life: 1, size: [12, 18], color: ["#ff5c9a", "#ff9ec4"], shape: "text", text: "♥" }); }
-      if (k === "cucumber") burst(fx, r.x - 14, r.y + CAT_H - 6, 10, { speed: [30, 90], g: -30, life: 0.5, size: [4, 7], color: "rgba(255,255,255,.8)" });
-      if (k === "milk") burst(fx, r.x, r.y + CAT_H - 4, 18, { speed: [80, 230], angle: -Math.PI / 2, spread: 1.2, g: 900, life: 0.7, size: [2, 4], color: ["#ffffff", "#f1f4ff"] });
-      if (k === "catnip") { ring(fx, x, y, 115, "#8bd36a", 0.6, 6); burst(fx, x, y, 28, { speed: [40, 230], drag: 1.6, g: -20, life: 1.5, size: [4, 7], color: ["#5cb84a", "#8bd36a", "#b8f0a0"], shape: "leaf" }); }
+      if (k === "cucumber") burst(fx, rx - 14, r.y + CAT_H - 6, 10, { speed: [30, 90], g: -30, life: 0.5, size: [4, 7], color: "rgba(255,255,255,.8)" });
+      if (k === "milk") burst(fx, rx, r.y + CAT_H - 4, 18, { speed: [80, 230], angle: -Math.PI / 2, spread: 1.2, g: 900, life: 0.7, size: [2, 4], color: look(w, "milk", ["#ffffff", "#f1f4ff"]) });
+      if (k === "catnip") { const c = look(w, "catnip", ["#5cb84a", "#8bd36a", "#b8f0a0"]); ring(fx, x, y, 115, c[1], 0.6, 6); burst(fx, x, y, 28, { speed: [40, 230], drag: 1.6, g: -20, life: 1.5, size: [4, 7], color: c, shape: look(w, "catnipShape", "leaf") }); }
       if (k === "pigeon") burst(fx, x, r.y - 30, 12, { speed: [30, 120], drag: 1, g: 70, life: 1.6, size: [4, 7], color: ["#c3cad6", "#9aa4b4", "#ffffff"], shape: "feather" });
       if (k === "sits") {
-        burst(fx, r.x, r.y + CAT_H - 4, 16, { speed: [60, 180], angle: Math.PI, spread: 0.8, drag: 3, g: -30, life: 0.6, size: [5, 10], color: "rgba(235,225,210,.85)" });
-        pop(fx, x, r.y - 14, "VROOM!", "#ffe8b0", 16, 0.8, e.i);
+        burst(fx, rx, r.y + CAT_H - 4, 16, { speed: [60, 180], angle: Math.PI, spread: 0.8, drag: 3, g: -30, life: 0.6, size: [5, 10], color: "rgba(235,225,210,.85)" });
+        pop(fx, x, r.y - 14, look(w, "sits", "VROOM!"), "#ffe8b0", 16, 0.8, e.i);
       }
-      if (k === "yarn") burst(fx, r.x + CAT_W, y, 8, { speed: [40, 120], angle: 0, spread: 0.8, drag: 2, life: 0.5, size: [2, 3], color: ["#ff7eb6", "#ffb3d4"] });
+      if (k === "yarn") burst(fx, rx + CAT_W, y, 8, { speed: [40, 120], angle: 0, spread: 0.8, drag: 2, life: 0.5, size: [2, 3], color: ["#ff7eb6", "#ffb3d4"] });
     }
 
     if (e.type === "hit") {
@@ -129,22 +133,22 @@ export function fxUpdate(fx, w, dt) {
   for (const r of w.runners) {
     const trail = fx.trails[r.i];
     if (r.dead > 0) { trail.length = 0; continue; }
-    const [x, y] = center(r);
-    if (r.zoom > 0 || r.pigeon > 0) { trail.unshift({ x: r.x, y: r.y, vy: r.vy, ground: r.ground }); trail.length = Math.min(trail.length, 12); } else trail.length = 0;
-    if (r.zoom > 0 && chance(45)) burst(fx, r.x, r.y + rnd(4, CAT_H), 1, { speed: [60, 160], angle: Math.PI, spread: 0.2, life: 0.3, size: [2, 3], color: ["#ffd23f", "#ff8a3c", "#ffffff"], shape: "spark" });
+    const [x, y] = center(w, r), rx = x - CAT_W / 2;
+    if (r.zoom > 0 || r.pigeon > 0) { trail.unshift({ x: rx, y: r.y, vy: r.vy, ground: r.ground }); trail.length = Math.min(trail.length, 12); } else trail.length = 0;
+    if (r.zoom > 0 && chance(45)) burst(fx, rx, r.y + rnd(4, CAT_H), 1, { speed: [60, 160], angle: Math.PI, spread: 0.2, life: 0.3, size: [2, 3], color: ["#ffd23f", "#ff8a3c", "#ffffff"], shape: "spark" });
     if (r.pigeon > 0 && chance(5)) burst(fx, x, r.y - 30, 1, { speed: [10, 40], g: 60, drag: 1, life: 1.6, size: [4, 7], color: ["#c3cad6", "#ffffff"], shape: "feather" });
     if (r.dizzy > 0 && chance(9)) burst(fx, x + rnd(-14, 14), r.y - 6, 1, { speed: [10, 30], g: -40, life: 0.9, size: [10, 14], color: ["#b8f0a0", "#ffd23f", "#f78fb3"], shape: "text", text: pick(["✦", "♪", "✿"]) });
-    if (r.slow > 0 && r.ground && chance(14)) burst(fx, x, r.y + CAT_H, 1, { speed: [40, 110], angle: -Math.PI / 2, spread: 0.9, g: 900, life: 0.45, size: [2, 3], color: "#ffffff" });
-    if (r.laser > 0 && chance(25)) burst(fx, r.x - 25, r.y + CAT_H - 3, 1, { speed: [20, 80], life: 0.3, size: [1.5, 3], color: "#ff4d4d" });
+    if (r.slow > 0 && r.ground && chance(14)) burst(fx, x, r.y + CAT_H, 1, { speed: [40, 110], angle: -Math.PI / 2, spread: 0.9, g: 900, life: 0.45, size: [2, 3], color: look(w, "milk", ["#ffffff"])[0] });
+    if (r.laser > 0 && chance(25)) burst(fx, rx - 25, r.y + CAT_H - 3, 1, { speed: [20, 80], life: 0.3, size: [1.5, 3], color: "#ff4d4d" });
   }
   for (const e of w.ents) {
-    if (e.kind === "catnip" && chance(22)) burst(fx, e.x + rnd(-e.rad, e.rad) * 0.8, e.y + rnd(-e.rad, e.rad) * 0.5, 1, { speed: [5, 25], g: -25, life: 1.2, size: [4, 6], color: ["#5cb84a", "#8bd36a", "#b8f0a0"], shape: "leaf" });
+    if (e.kind === "catnip" && chance(22)) burst(fx, e.x + rnd(-e.rad, e.rad) * 0.8, e.y + rnd(-e.rad, e.rad) * 0.5, 1, { speed: [5, 25], g: -25, life: 1.2, size: [4, 6], color: look(w, "catnip", ["#5cb84a", "#8bd36a", "#b8f0a0"]), shape: look(w, "catnipShape", "leaf") });
   }
 
   for (const p of fx.parts) {
     if (p.delay > 0) { p.delay -= dt; continue; }
     const d = Math.max(0, 1 - p.drag * dt);
-    if (p.follow != null) p.x += w.runners[p.follow].vx * dt;
+    if (p.follow != null) { const nx = shown(w, w.runners[p.follow]); if (p.fx != null) p.x += nx - p.fx; p.fx = nx; }
     p.life -= dt; p.vy += p.g * dt; p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
   }
   fx.parts = fx.parts.filter((p) => p.life > 0).slice(-700);
@@ -156,7 +160,8 @@ export function fxUpdate(fx, w, dt) {
 
 export const shakeOffset = (fx) => [rnd(-1, 1) * fx.shake, rnd(-1, 1) * fx.shake];
 
-const lerpPos = (r, alpha) => [r.px + (r.x - r.px) * alpha, r.py + (r.y - r.py) * alpha];
+// Where the cat is drawn, not where the sim has it: past the finish the sim runs on while the cat skids to a stop.
+const lerpPos = (w, r, alpha) => [shownX(w, r, r.px + (r.x - r.px) * alpha), r.py + (r.y - r.py) * alpha];
 
 // Under the cats: afterimages and glows.
 export function fxUnder(ctx, fx, w, alpha, now) {
@@ -168,7 +173,7 @@ export function fxUnder(ctx, fx, w, alpha, now) {
       drawCat(ctx, r.cat, trail[k].x, trail[k].y, { phase: trail[k].x / 9, ground: trail[k].ground, vy: trail[k].vy, t: now / 1000 });
     }
     ctx.globalAlpha = 1;
-    const [x, y] = lerpPos(r, alpha);
+    const [x, y] = lerpPos(w, r, alpha);
     if (r.zoom > 0) glow(ctx, x + CAT_W / 2, y + CAT_H / 2, 34 + Math.sin(now / 50) * 4, "255,210,63");
     if (r.shield) glow(ctx, x + CAT_W / 2, y + CAT_H / 2 - 2, 30, "255,140,190");
     if (r.laser > 0) glow(ctx, x - 25 + Math.sin(now / 60) * 8, y + CAT_H - 3, 18, "255,40,40");
@@ -184,7 +189,7 @@ function glow(ctx, x, y, rad, rgb) {
 export function fxOver(ctx, fx, w, alpha, now) {
   for (const r of w.runners) {
     if (r.dead > 0) continue;
-    const [x, y] = lerpPos(r, alpha);
+    const [x, y] = lerpPos(w, r, alpha);
     // nine little hearts in orbit, blinking faster as the last 2 s run out (a remote cat only says "shielded")
     const ending = !r.remote && r.shield < 2 && Math.floor(now / (r.shield < 1 ? 70 : 140)) % 2;
     if (r.shield > 0 && !ending) {

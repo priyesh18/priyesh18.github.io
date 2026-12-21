@@ -1,6 +1,6 @@
 // The connection to the race server, smoothing for cats that other machines move, and the race messages
 // both ways. No DOM here, so test.mjs runs whole online races through it.
-import { use, applySnap, snap, coast, AIMED, BOX_RESPAWN, DT } from "./sim.js";
+import { use, applySnap, snap, coast, credit, AIMED, BOX_RESPAWN, DT } from "./sim.js";
 
 const local = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname);
 // Locally: cd server && npm install && npm run dev (sudoku's race server uses 8787).
@@ -146,7 +146,7 @@ export function applyRace(w, me, msg, bufs, now) {
     case "ev":
       if (msg.i === me) break;
       w.events.push({ ...msg.e, i: msg.i });
-      if (msg.e.type === "hit" && msg.e.by === me) w.runners[me].landed++; // our power-up got them, on their machine
+      if (msg.e.type === "hit" && msg.e.by === me) credit(w.runners[me], msg.e.use ?? null); // our power-up got them, on their machine
       break;
   }
 }
@@ -188,7 +188,7 @@ export function outgoing(w, me, send) {
     if (e.type === "claim") send({ type: "claim", b: e.b });
     if (e.type === "fire") send({ type: "use", ...(e.local && { local: true }) });
     if (e.type === "finish") send({ type: "finish" });
-    if (e.type === "hit" || e.type === "block") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null, ...(e.by != null && { by: e.by }) } });
+    if (e.type === "hit" || e.type === "block") send({ type: "ev", e: { type: e.type, kind: e.kind ?? null, ...(e.by != null && { by: e.by }), ...(e.use != null && { use: e.use }) } });
   }
 }
 export const posMsg = (w, me) => ({ type: "pos", t: Math.round(w.t * 1000), s: snap(w.runners[me]) });

@@ -4,7 +4,7 @@
 // and they're never hit here (each cat's own machine decides what hits it, so a dodge on your screen is a dodge).
 import { ROWS } from "./tracks.js";
 
-export const T = 32, DT = 1 / 60, LAPS = 2, CAT_W = 30, CAT_H = 26;
+export const T = 32, DT = 1 / 60, LAPS = 2, MIN_LAPS = 2, MAX_LAPS = 4, CAT_W = 30, CAT_H = 26;
 export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
 const BOUNCE = 900; // the awning at the bottom of a gap throws a cat this fast back up, clear of the roofs
 export const BOX_RESPAWN = 2;
@@ -13,6 +13,9 @@ export const BOX_RESPAWN = 2;
 export const EFFECT = { laser: 2, dizzy: 3.75, slow: 2.5 };
 
 // name, icon, and the tip the How to play guide shows
+// What a power-up is called on this map: a map may reskin one (same rules, its own name, icon and tip).
+export const powerOf = (track, kind) => track.powers?.[kind] ?? POWERS[kind];
+
 export const POWERS = {
   zoomies: ["Zoomies", "⚡", "A burst of speed for 3 s."],
   nine: ["Nine Lives", "💗", "Blocks the next hit, for up to 8 s."],
@@ -48,17 +51,18 @@ export function rand(w) { // mulberry32, state kept in the world so a race repla
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export function newWorld(track, cats, seed = 1, player = 0) {
-  const boxes = [];
-  track.rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "?" && boxes.push({ c, r, until: 0 })));
+// laps: how many laps this race runs (MIN_LAPS..MAX_LAPS), LAPS unless the player or the room host picked another.
+export function newWorld(track, cats, seed = 1, player = 0, laps = LAPS) {
+  const boxes = [], fish = [];
+  track.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "?") boxes.push({ c, r, until: 0 }); if (ch === "f") fish.push({ c, r }); }));
   const x = 3 * T, y = 9 * T - CAT_H;
   return {
-    track, W: track.cols * T, boxes, t: -3, rng: seed >>> 0 || 1, twist: false, finished: 0,
+    track, laps, W: track.cols * T, boxes, fish, t: -3, rng: seed >>> 0 || 1, twist: false, finished: 0,
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
-      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, ledFor: 0, dominated: false, landed: 0,
-      onZip: false, mem: {}, remote: false, claiming: 0, ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
+      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, landed: [], uses: 0, hitThisLap: false, untouched: false, fishLap: false,
+      onZip: false, mem: {}, remote: false, claiming: 0, fish: 0, ate: [], ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
   };
 }
@@ -69,7 +73,7 @@ export function tile(w, c, r) {
   const cols = w.track.cols;
   c = ((c % cols) + cols) % cols;
   const ch = w.track.rows[r][c];
-  return ch === "?" || (ch === "z" && !w.twist) ? "." : ch;
+  return ch === "?" || ch === "f" || (ch === "z" && !w.twist) ? "." : ch;
 }
 const solid = (ch) => ch === "#" || ch === "B";
 const oneWay = (ch) => ch === "=" || ch === "E" || ch === "z";
@@ -103,12 +107,17 @@ export function roll(w, r) {
 
 // ---- end of race: a medal for the place (1st gold, 2nd silver, 3rd bronze, 4th none) and three stars.
 export const medal = (place) => ["gold", "silver", "bronze"][place - 1] ?? null;
-export const FAST = 88; // the time star, about the fastest 3% of bot finishes
-export const stars = (r) => [r.done != null && r.done <= FAST, r.dominated, r.landed >= 2]; // fast, led 90% of a lap, 2+ hits landed
+// The race's three stars: Troublemaker (2 of your power-ups land per lap raced: one use counts once, however many
+// cats it caught; bots, who fire everything at once, reach it ~60% of races), Fish hunter (every fish on one lap),
+// Untouchable (a whole lap without being hit).
+export const ATTACKS_A_LAP = 2;
+export const STARS = [["Troublemaker", "2 attacks land a lap"], ["Fish hunter", "every fish in a lap"], ["Untouchable", "a lap without a hit"]];
+export const stars = (r, laps = LAPS) => [r.landed.length >= ATTACKS_A_LAP * laps, r.fishLap, r.untouched];
 
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
 // by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
-export function hit(w, r, kind, by = null) {
+// use: which of by's power-up uses it was (runner.uses at the time), so one milk trail through three cats counts once.
+export function hit(w, r, kind, by = null, use = null) {
   if (r.remote || r.dead > 0 || r.done != null || r.immune > 0) return false;
   if (r.shield > 0) { r.shield = 0; r.immune = 1; ev(w, { type: "block", i: r.i }); return false; }
   switch (kind) {
@@ -120,11 +129,14 @@ export function hit(w, r, kind, by = null) {
     case "slow": r.slow = EFFECT.slow; break;
     case "laser": Object.assign(r, { laser: EFFECT.laser, laserTaps: 0 }); break;
   }
-  r.immune = 0.6;
-  ev(w, { type: "hit", i: r.i, kind, by });
-  if (by != null && by !== r.i && w.runners[by]) w.runners[by].landed++;
+  r.immune = 0.6; r.hitThisLap = true;
+  ev(w, { type: "hit", i: r.i, kind, by, use });
+  if (by != null && by !== r.i && w.runners[by]) credit(w.runners[by], use);
   return true;
 }
+
+// An attacker's landed uses, each once.
+export const credit = (a, use) => { if (!a.landed.includes(use)) a.landed.push(use); };
 
 // The cat a targeted power-up goes after. Online the server picks it, so every machine agrees.
 // Power-ups that need a target. Online the server picks it, so these wait for the server; the rest act at once.
@@ -136,15 +148,15 @@ export function use(w, r, kind, target) {
   if (!POWERS[kind]) kind = "zoomies"; // a power-up this version doesn't know (an older server's Copycat)
   const o = target === undefined ? targetOf(w, r, kind) : target == null ? null : w.runners[target];
   ev(w, { type: "use", i: r.i, kind, target: o ? o.i : null });
-  const ent = (e) => w.ents.push({ id: w.nextId++, owner: r.i, ...e });
+  const n = ++r.uses, ent = (e) => w.ents.push({ id: w.nextId++, owner: r.i, use: n, ...e });
   switch (kind) {
-    case "zoomies": r.zoom = 3; break;
+    case "zoomies": Object.assign(r, { zoom: 3, zoomUse: n }); break;
     case "nine": r.shield = SHIELD; break;
     case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false }); break;
-    case "milk": Object.assign(r, { milk: 4, milkTick: 0 }); break;
+    case "milk": Object.assign(r, { milk: 4, milkTick: 0, milkUse: n }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
     case "catnip": ent({ kind, x: r.x + CAT_W / 2, y: r.y + CAT_H / 2, rad: 110, ttl: 4 }); break;
-    case "laser": if (o) hit(w, o, "laser", r.i); break;
+    case "laser": if (o) hit(w, o, "laser", r.i, n); break;
     // Rolls ahead and bounces off walls: fire it at a chimney and it comes back for you.
     case "yarn": ent({ kind, x: r.x + CAT_W + 2, y: r.y + CAT_H - 16, w: 16, h: 16, vx: Math.max(r.vx, 0) + 380, vy: 0, bounced: false, ttl: 4 }); break;
     // A box on wheels: rolls fast and hops gaps by itself until it catches the cat ahead (4s at most), or a short burst if nobody's ahead.
@@ -170,7 +182,7 @@ function spill(w, r, remote) {
   if (remote) for (const k of ["milk", "milkTick"]) if (r[k] > 0) r[k] = Math.max(0, r[k] - DT);
   if (r.milk > 0 && r.ground && r.milkTick <= 0) {
     r.milkTick = 0.1;
-    w.ents.push({ id: w.nextId++, owner: r.i, kind: "milk", x: r.x, y: r.y + CAT_H - 6, w: 28, h: 6, ttl: 8 });
+    w.ents.push({ id: w.nextId++, owner: r.i, use: r.milkUse, kind: "milk", x: r.x, y: r.y + CAT_H - 6, w: 28, h: 6, ttl: 8 });
   }
 }
 
@@ -287,7 +299,7 @@ function entities(w) {
         const ny = e.y + e.vy * DT, row = Math.floor((ny + e.h) / T), c = Math.floor((e.x + e.w / 2) / T);
         if (e.vy > 0 && standable(tile(w, c, row)) && e.y + e.h <= row * T + 0.5) { e.y = row * T - e.h; e.vy = 0; } else e.y = ny;
         if (e.y > ROWS * T) e.ttl = 0;
-        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "scared", e.owner); e.ttl = 0; break; }
+        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "scared", e.owner, e.use); e.ttl = 0; break; }
         break;
       }
       case "yarn": {
@@ -299,16 +311,16 @@ function entities(w) {
         if (e.y > ROWS * T) e.ttl = 0;
         for (const r of w.runners) {
           if (!racing(r) || (r.i === e.owner && !e.bounced) || !touching(r, e.x, e.y, e.w, e.h)) continue;
-          if (hit(w, r, "tangled", e.owner) && r.i === e.owner) ev(w, { type: "backfire", i: r.i });
+          if (hit(w, r, "tangled", e.owner, e.use) && r.i === e.owner) ev(w, { type: "backfire", i: r.i });
           e.ttl = 0; break;
         }
         break;
       }
       case "milk":
-        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, EFFECT.slow); else hit(w, r, "slow", e.owner); }
+        for (const r of others(e)) if (r.ground && touching(r, e.x, e.y, e.w, e.h)) { if (r.slow > 0) r.slow = Math.max(r.slow, EFFECT.slow); else hit(w, r, "slow", e.owner, e.use); }
         break;
       case "catnip":
-        for (const r of others(e)) if (!r.dizzy && Math.hypot(r.x + CAT_W / 2 - e.x, r.y + CAT_H / 2 - e.y) < e.rad) hit(w, r, "dizzy", e.owner);
+        for (const r of others(e)) if (!r.dizzy && Math.hypot(r.x + CAT_W / 2 - e.x, r.y + CAT_H / 2 - e.y) < e.rad) hit(w, r, "dizzy", e.owner, e.use);
         break;
       case "pot": {
         const o = w.runners[e.target];
@@ -316,7 +328,7 @@ function entities(w) {
         e.vy = Math.min(e.vy + GRAV * DT, MAX_FALL);
         e.y += e.vy * DT;
         if (solid(tile(w, Math.floor((e.x + e.w / 2) / T), Math.floor((e.y + e.h) / T)))) e.ttl = 0;
-        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "pot", e.owner); e.ttl = 0; break; }
+        for (const r of others(e)) if (touching(r, e.x, e.y, e.w, e.h)) { hit(w, r, "pot", e.owner, e.use); e.ttl = 0; break; }
         break;
       }
     }
@@ -339,22 +351,31 @@ function contacts(w) {
         ev(w, { type: "pickup", i: r.i, kind: r.held, b: k });
       });
     }
-    if (r.zoom > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump", r.i);
+    // Fish: every cat has its own, one of each a lap (ate empties each lap), counted on the cat's own phone.
+    if (!r.remote) {
+      const lx = ((r.x % W) + W) % W;
+      w.fish.forEach((f, k) => {
+        if (r.ate.includes(k) || !touching({ x: lx, y: r.y }, f.c * T + 6, f.r * T + 6, T - 12, T - 12)) return;
+        r.ate.push(k); r.fish++;
+        ev(w, { type: "fish", i: r.i });
+      });
+    }
+    if (r.zoom > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump", r.i, r.zoomUse);
   }
 }
 
-// Dominated: 1st for at least 90% of a lap, so a brief overtake doesn't spoil it.
-function lapLed(w, r) {
-  if (r.ledFor >= 0.9 * (w.t - r.lapStart)) r.dominated = true;
-  r.ledFor = 0;
+// A lap's end: was it a lap without a hit, or with every fish?
+function lapDone(w, r) {
+  if (!r.hitThisLap) r.untouched = true;
+  if (w.fish.length && w.fish.every((_, k) => r.ate.includes(k))) r.fishLap = true;
+  r.hitThisLap = false; r.ate = [];
 }
 
 function laps(w, r) {
   if (r.done != null) return;
   const lap = Math.floor(r.x / w.W);
-  if (lap > r.lap) { lapLed(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
-  if (placeOf(w, r) === 1) r.ledFor += DT;
-  if (r.x >= LAPS * w.W) { lapLed(w, r); r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }
+  if (lap > r.lap) { lapDone(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
+  if (r.x >= w.laps * w.W) { r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }
 }
 
 // A gap or wall just ahead: bots and the wheeled box both jump it.

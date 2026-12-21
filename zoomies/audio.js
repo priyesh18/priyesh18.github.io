@@ -46,6 +46,7 @@ const SFX = {
   land: () => noise(0.06, 0.12, 900),
   hardLand: () => { noise(0.12, 0.25, 500); tone("sine", 140, 60, 0.12, 0.3); },
   pickup: () => arp([660, 990], 0.05, "square", 0.15),
+  fish: () => tone("triangle", 1200, 1800, 0.06, 0.08),
   tick: () => tone("square", 1200, 1200, 0.02, 0.05),
   ding: () => arp([880, 1320, 1760], 0.05, "triangle", 0.25),
   use: () => { noise(0.15, 0.15, 3000); tone("sawtooth", 400, 900, 0.15, 0.1); },
@@ -69,6 +70,9 @@ const SFX = {
   bump: () => { noise(0.1, 0.3, 1500); tone("square", 220, 110, 0.12, 0.2); },
   laser: () => tone("sine", 2000, 2400, 0.4, 0.08),
   tangled: () => { noise(0.2, 0.15, 2500); tone("triangle", 500, 250, 0.3, 0.2); },
+  // Map reskins (a map's theme.sounds picks these): Mumbai's auto-rickshaw horn and a chai slurp.
+  honk: () => { for (const d of [0, 0.16]) { tone("square", 640, 610, 0.11, 0.12, d); tone("square", 810, 780, 0.11, 0.08, d); } },
+  slurp: () => { noise(0.25, 0.12, 1800); tone("sine", 300, 700, 0.25, 0.12); },
 };
 export function sfx(name) { if (ac && !muted) SFX[name]?.(); }
 
