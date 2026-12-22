@@ -457,6 +457,7 @@ export function drawWorld(ctx, w, me, camX, viewW, alpha, now) {
   }
 }
 
+export const YOU = "#ffd84a"; // the arrow over your own cat
 // Cats, the player's last so it's on top. Separate from drawWorld so effects can sit under and over them.
 export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
   const order = [...w.runners].sort((a, b) => (a.i === me) - (b.i === me));
@@ -468,12 +469,6 @@ export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
       const dx = x - 40 + Math.sin(now / 60) * 8, dy = y + CAT_H - 3;
       line(ctx, dx + 120, dy - 400, dx, dy, "rgba(255,42,42,.35)", 2);
       ell(ctx, dx, dy, 3, 3, "#ff2a2a", false);
-      if (r.i === me) {
-        ctx.font = "900 12px ui-rounded, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round";
-        const msg = `MASH JUMP ${r.laserTaps}/3`;
-        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(29,21,48,.85)"; ctx.strokeText(msg, x + 15, y - 24);
-        ctx.fillStyle = "#ff6b6b"; ctx.fillText(msg, x + 15, y - 24);
-      }
     }
     ctx.globalAlpha = r.immune > 0 ? 0.75 + 0.25 * Math.sin(now / 45) : 1;
     const react = fx?.react[r.i], landAt = fx?.land[r.i];
@@ -483,7 +478,11 @@ export function drawCats(ctx, w, me, camX, viewW, alpha, now, fx) {
       slow: r.slow > 0, laser: r.laser > 0, outfit: w.outfits?.[r.i], idle: w.t < 0, win: home(w, r, simX), react: react?.kind, reactT: react ? fx.time - react.t : 99, landT: landAt != null ? fx.time - landAt : 99,
     });
     ctx.globalAlpha = 1;
-    if (r.i === me) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x + 10, y - 16); ctx.lineTo(x + 20, y - 16); ctx.lineTo(x + 15, y - 10); ctx.fill(); }
+    if (r.i === me) { // your cat: a gold arrow, clear of the tallest hat
+      const cx = x + CAT_W / 2, tip = y - 24;
+      ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+      poly(ctx, [[cx - 11, tip - 15], [cx + 11, tip - 15], [cx, tip]], YOU);
+    }
     else if (w.names?.[r.i]) { // online: who's who
       ctx.font = "800 10px ui-rounded, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round";
       ctx.lineWidth = 3; ctx.strokeStyle = "rgba(29,21,48,.8)"; ctx.strokeText(w.names[r.i], x + 15, y - 12);
@@ -496,7 +495,7 @@ const ordinal = (n) => n + (["th", "st", "nd", "rd"][n] ?? "th");
 export const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
 // Screen-space overlay in CSS pixels.
-// hud: { placeAt, finalLapAt } in ms, from the app, for the bounce and the final-lap sweep.
+// hud: { placeAt, finalLapAt } in ms, from the app, for the bounce and the final-lap sweep; still: reduced motion.
 export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now, hud = {}) {
   const r = w.runners[me];
   ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
@@ -557,6 +556,16 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
   };
   if (w.t < 0) { const f = Math.ceil(-w.t) + w.t, q = Math.max(0, 1 - f * 4); big(String(Math.ceil(-w.t)), 1 + q, q * 0.3, "#ffd23f"); }
   else if (w.t < 0.8) big("GO!", 1 + w.t * 0.8, 0, "#7cf07c", 1 - w.t / 0.8);
+
+  if (r.laser > 0 && r.done == null) { // a red dot: what to do about it, big, with a pip for each tap
+    const size = Math.min(72, cssW * 0.07), y = cssH * 0.36;
+    ctx.save(); ctx.translate(cssW / 2, y); if (!hud.still) { const q = 1 + Math.sin(now / 70) * 0.05; ctx.scale(q, q); }
+    ctx.textBaseline = "middle"; text("MASH JUMP!", 0, 0, size, "#ff6b6b", "center"); ctx.restore(); ctx.textBaseline = "top";
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.arc(cssW / 2 + (k - 1) * size * 0.6, y + size * 0.85, size * 0.17, 0, Math.PI * 2);
+      ctx.fillStyle = k < r.laserTaps ? "#7cf07c" : "rgba(20,12,40,.8)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+    }
+  }
 
   const fl = (now - (hud.finalLapAt ?? -1e9)) / 1000;
   if (fl < 1.8) { // FINAL LAP sweeps in, holds, and sweeps out

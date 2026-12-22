@@ -7,7 +7,7 @@ import { ROWS } from "./tracks.js";
 export const T = 32, DT = 1 / 60, LAPS = 2, MIN_LAPS = 2, MAX_LAPS = 4, CAT_W = 30, CAT_H = 26;
 export const RUN = 260, GRAV = 2000, JUMP_V = 700, MAX_FALL = 900;
 const BOUNCE = 900; // the awning at the bottom of a gap throws a cat this fast back up, clear of the roofs
-export const BOX_RESPAWN = 2;
+export const BOX_RESPAWN = 0.5; // short, so the cats right behind get one too
 
 // How long hits last, in seconds: the sim, the HUD's timer ring and the How to play tips all read these.
 export const EFFECT = { laser: 2, dizzy: 3.75, slow: 2.5 };
@@ -26,17 +26,17 @@ export const POWERS = {
   catnip: ["Catnip Cloud", "🌿", "A cloud that makes cats running through it dizzy."],
   yarn: ["Yarn Ball", "🧶", "Rolls ahead and tangles a cat. Bounces off walls!"],
   pigeon: ["Pigeon Ride", "🐦", "A pigeon flies you over everything for 2 s."],
-  sits: ["If I Fits I Sits", "📦", "A box on wheels that chases down the cat ahead."],
+  sits: ["If I Fits I Sits", "📦", "A box on wheels that rams the cat ahead."],
 };
 
 // Solo races pause when you can't see them (tab hidden, phone in portrait). Online races can't: others keep racing.
 export const autoPauses = (net, hidden, portrait) => !net && (hidden || portrait);
 // Item odds by place (1st..4th): the leader mostly gets defence, the back of the pack gets the strong stuff.
 export const ODDS = [
-  { nine: 25, cucumber: 30, milk: 25, yarn: 10, catnip: 5, zoomies: 5 }, // the leader: traps for those behind, and a yarn ball that can trip them
-  { cucumber: 20, knock: 16, milk: 16, nine: 14, catnip: 14, yarn: 11, zoomies: 9 },
-  { zoomies: 14, knock: 15, pigeon: 18, laser: 14, sits: 13, catnip: 10, yarn: 10, cucumber: 6 },
-  { zoomies: 17, pigeon: 24, sits: 18, laser: 17, knock: 15, yarn: 6, catnip: 3 },
+  { cucumber: 30, milk: 25, yarn: 20, nine: 10, catnip: 10, zoomies: 5 }, // the leader: traps for those behind, few shields, and a yarn ball that can trip them
+  { knock: 24, cucumber: 12, milk: 12, zoomies: 12, laser: 10, nine: 10, catnip: 10, yarn: 10 },
+  { zoomies: 20, pigeon: 20, laser: 20, sits: 20, knock: 15, yarn: 5 },
+  { pigeon: 30, zoomies: 25, sits: 20, laser: 20, knock: 5 },
 ];
 
 export const SHIELD = 8; // Nine Lives fades after this many seconds
@@ -61,7 +61,7 @@ export function newWorld(track, cats, seed = 1, player = 0, laps = LAPS) {
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
-      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, landed: [], uses: 0, hitThisLap: false, untouched: false, fishLap: false,
+      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, landed: [], uses: 0, hitAt: 0, untouched: false, fishLap: false,
       onZip: false, mem: {}, remote: false, claiming: 0, fish: 0, ate: [], ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
   };
@@ -109,9 +109,9 @@ export function roll(w, r) {
 export const medal = (place) => ["gold", "silver", "bronze"][place - 1] ?? null;
 // The race's three stars: Troublemaker (2 of your power-ups land per lap raced: one use counts once, however many
 // cats it caught; bots, who fire everything at once, reach it ~60% of races), Fish hunter (every fish on one lap),
-// Untouchable (a whole lap without being hit).
-export const ATTACKS_A_LAP = 2;
-export const STARS = [["Troublemaker", "2 attacks land a lap"], ["Fish hunter", "every fish in a lap"], ["Untouchable", "a lap without a hit"]];
+// Untouchable (UNTOUCHED seconds in a row without being hit).
+export const ATTACKS_A_LAP = 2, UNTOUCHED = 35;
+export const STARS = [["Troublemaker", "2 attacks land a lap"], ["Fish hunter", "every fish in a lap"], ["Untouchable", `${UNTOUCHED} s without a hit`]];
 export const stars = (r, laps = LAPS) => [r.landed.length >= ATTACKS_A_LAP * laps, r.fishLap, r.untouched];
 
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
@@ -129,7 +129,7 @@ export function hit(w, r, kind, by = null, use = null) {
     case "slow": r.slow = EFFECT.slow; break;
     case "laser": Object.assign(r, { laser: EFFECT.laser, laserTaps: 0 }); break;
   }
-  r.immune = 0.6; r.hitThisLap = true;
+  r.immune = 0.6; r.hitAt = w.t;
   ev(w, { type: "hit", i: r.i, kind, by, use });
   if (by != null && by !== r.i && w.runners[by]) credit(w.runners[by], use);
   return true;
@@ -160,7 +160,7 @@ export function use(w, r, kind, target) {
     // Rolls ahead and bounces off walls: fire it at a chimney and it comes back for you.
     case "yarn": ent({ kind, x: r.x + CAT_W + 2, y: r.y + CAT_H - 16, w: 16, h: 16, vx: Math.max(r.vx, 0) + 380, vy: 0, bounced: false, ttl: 4 }); break;
     // A box on wheels: rolls fast and hops gaps by itself until it catches the cat ahead (4s at most), or a short burst if nobody's ahead.
-    case "sits": Object.assign(r, { sits: o ? 4 : 1.2, sitsTarget: o ? o.i : null }); break;
+    case "sits": Object.assign(r, { sits: o ? 4 : 1.2, sitsTarget: o ? o.i : null, sitsUse: n }); break;
     case "knock": if (o) ent({ kind: "pot", target: o.i, x: o.x + 6, y: -40, w: 18, h: 18, vy: 0, ttl: 3 }); break;
   }
 }
@@ -283,8 +283,8 @@ function move(w, r) {
   const under = tile(w, Math.floor((r.x + CAT_W / 2) / T), Math.floor((r.y + CAT_H) / T));
   r.onZip = r.ground && under === "z";
   if (r.ground) r.runVx = r.vx;
-  if (r.vy > 0 && r.y + CAT_H >= ROWS * T - 16) { // missed a jump: the awning in the gap bounces it back out, at its old speed
-    Object.assign(r, { vy: -BOUNCE, vx: r.stun || r.laser ? r.vx : r.runVx });
+  if (r.vy > 0 && r.y + CAT_H >= ROWS * T - 16) { // missed a jump: the awning in the gap bounces it back out, at its old speed, and always forwards (a red dot can walk it in backwards)
+    Object.assign(r, { vy: -BOUNCE, vx: r.stun || r.laser ? r.vx : Math.max(r.runVx, RUN / 2) });
     ev(w, { type: "bounce", i: r.i });
   }
 }
@@ -363,19 +363,20 @@ function contacts(w) {
         ev(w, { type: "fish", i: r.i });
       });
     }
-    if (r.zoom > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump", r.i, r.zoomUse);
+    // Zoomies and the box bump whoever they run into.
+    if (r.zoom > 0 || r.sits > 0) for (const o of w.runners) if (o !== r && racing(o) && touching(o, r.x, r.y, CAT_W, CAT_H)) hit(w, o, "bump", r.i, r.zoom > 0 ? r.zoomUse : r.sitsUse);
   }
 }
 
-// A lap's end: was it a lap without a hit, or with every fish?
+// A lap's end: was it a lap with every fish?
 function lapDone(w, r) {
-  if (!r.hitThisLap) r.untouched = true;
   if (w.fish.length && w.fish.every((_, k) => r.ate.includes(k))) r.fishLap = true;
-  r.hitThisLap = false; r.ate = [];
+  r.ate = [];
 }
 
 function laps(w, r) {
   if (r.done != null) return;
+  if (w.t - r.hitAt >= UNTOUCHED) r.untouched = true;
   const lap = Math.floor(r.x / w.W);
   if (lap > r.lap) { lapDone(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
   if (r.x >= w.laps * w.W) { r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }

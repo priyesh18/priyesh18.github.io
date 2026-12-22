@@ -2,11 +2,11 @@ import { ROWS } from "./tracks.js";
 import { MAPS, mapById, quickMap } from "./maps/index.js";
 import { load, settle, isUnlocked, dailyReady, dayOf, tryMaster, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
 import { HATS, COLLARS, cleanOutfit } from "./outfits.js";
-import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
+import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
-import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs } from "./net.js";
+import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs, rejoin } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -257,7 +257,7 @@ portrait.addEventListener("change", autoPause);
 
 const HIT_TEXT = {
   scared: "🥒 EEK! A cucumber!", slow: "🥛 Slippery milk!", dizzy: "🌿 Catnip… whoa",
-  laser: "🔴 Red dot! Mash JUMP!", pot: "🪴 Bonk! A flower pot", bump: "⚡ Bumped by Zoomies!", tangled: "🧶 Tangled in yarn!",
+  laser: "🔴 Red dot!", pot: "🪴 Bonk! A flower pot", bump: "⚡ Bumped!", tangled: "🧶 Tangled in yarn!",
 };
 const banner = (text, color) => { banners.push({ text, color, until: performance.now() + 1800 }); if (banners.length > 3) banners.shift(); };
 const nameOf = (i) => w.names?.[i] ?? CATS[w.runners[i].cat].name;
@@ -368,7 +368,7 @@ function render(alpha, now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   fxScreen(ctx, fx, w, me, cssW, cssH, now);
   banners = banners.filter((b) => b.until > now);
-  drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now, hud);
+  drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now, { ...hud, still: reduceMotion.matches });
   const dizzy = r.dizzy > 0 && !reduceMotion.matches; // catnip: the whole world swims
   view.style.filter = dizzy ? `hue-rotate(${Math.sin(now / 180) * 70}deg) saturate(1.5)` : "";
 }
@@ -622,11 +622,8 @@ function onRoomMsg(msg) {
     // (Re)joined mid-race: pick the race back up where the room has us (a bot may have run our cat meanwhile).
     const r = w?.runners[me], s = msg.snaps?.[me];
     if (!r || !s || o.round !== o.room?.round) return;
-    if (performance.now() - o.builtAt < 2000 || s[0] > r.x + 2 * T) {
-      applySnap(r, s); r.px = r.x; r.py = r.y;
-      if (performance.now() - o.builtAt < 2000) Object.assign(w, { t: msg.t, twist: msg.twist });
-      r.held = msg.held;
-    }
+    const fresh = performance.now() - o.builtAt < 2000;
+    if (fresh || s[0] > r.x + 2 * T) rejoin(w, me, msg, fresh);
     return;
   }
   if (w && o.round === o.room?.round) applyRace(w, me, msg, o.bufs, performance.now());

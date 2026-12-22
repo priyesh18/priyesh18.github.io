@@ -46,10 +46,10 @@ const rows = track("Tokyo",
 
   // Shibuya: the scramble crossing at street level, its buildings and screens behind
   seg(sky(5, 36) + `
-......??...............??...........
+......??...............??fff........
 ....=======..........=======........
 ....................................
-...........B.....fff........B.......
+...........B................B.......
 ####################################
 ####################################
 ####################################`, "shibuya"),
@@ -336,7 +336,7 @@ export const TOKYO = {
   stars: 15,
   powers: {
     milk: ["Ramen", "🍜", "A 2 s trail of spilled ramen broth that slows the cats behind."],
-    sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings its way to the cat just ahead."],
+    sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings, then rams the cat just ahead."],
     pigeon: ["Origami Crane", "🕊️", "A paper crane flies you over everything for 2 s."],
     catnip: ["Sakura Cloud", "🌸", "A swirl of cherry blossom that makes cats running through it dizzy."],
   },
