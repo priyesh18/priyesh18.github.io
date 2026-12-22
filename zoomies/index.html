@@ -187,6 +187,7 @@
   @media (max-width: 700px) { .standingsRow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 6px; } td { padding: 3px 5px; } .home .playRow { gap: 6px; } .home .big { padding: 8px 12px; } .home .ghost { padding: 8px 10px; } .home #code { width: 6em; } }
 
   #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
+  #rotate p { max-width: 300px; margin: 14px auto 0; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
   /* home keeps its buttons clear of the screen's edges, past any notch */
   #menu { padding: calc(14px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
@@ -302,7 +303,9 @@
   </div>
 </section>
 
-<div id="rotate"><div><div style="font-size:56px">📱↻</div><p>Turn your phone sideways to race.</p></div></div>
+<div id="rotate"><div><div style="font-size:56px">📱↻</div><p>Turn your phone sideways to race.</p>
+  <p class="sub" id="lockTip">Screen not turning? Turn on Auto-rotate in your phone's quick settings.</p>
+  <p class="sub" id="installTip" hidden><b>Play full screen:</b> tap Share, then Add to Home Screen, and open Zoomies from there.</p></div></div>
 
 <script type="module" src="app.js"></script>
 </body>

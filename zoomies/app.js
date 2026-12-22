@@ -254,6 +254,12 @@ function dropInvite() {
 }
 const autoPause = () => { if (w && autoPauses(w.net, document.hidden, portrait.matches)) pause(); };
 portrait.addEventListener("change", autoPause);
+// The rotate screen's tips. Only iPhones and iPads have navigator.standalone (false in the browser): there a page can't
+// hide the address bar or turn the screen itself. No browser says whether the rotation lock is on, so the tip always shows.
+if ("standalone" in navigator) {
+  $("lockTip").textContent = "Screen not turning? Open Control Center and turn off the rotation lock.";
+  $("installTip").hidden = navigator.standalone;
+}
 
 const HIT_TEXT = {
   scared: "🥒 EEK! A cucumber!", slow: "🥛 Slippery milk!", dizzy: "🌿 Catnip… whoa",
