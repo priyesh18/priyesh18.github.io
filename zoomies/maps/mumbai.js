@@ -316,7 +316,7 @@ export const MUMBAI = {
   stars: 6,
   powers: {
     sits: ["Auto-rickshaw", "🛺", "Hop in an auto: it honks its way to the cat just ahead."],
-    milk: ["Chai", "☕", "A 4 s trail of spilled chai that slows the cats behind."],
+    milk: ["Chai", "☕", "A 2 s trail of spilled chai that slows the cats behind."],
     catnip: ["Holi Colours", "🎨", "A cloud of colour that makes cats running through it dizzy."],
   },
   theme: {

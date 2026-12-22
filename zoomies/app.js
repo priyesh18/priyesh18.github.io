@@ -1,5 +1,5 @@
 import { ROWS } from "./tracks.js";
-import { MAPS, mapById } from "./maps/index.js";
+import { MAPS, mapById, quickMap } from "./maps/index.js";
 import { load, settle, isUnlocked, dailyReady, dayOf, tryMaster, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
 import { HATS, COLLARS, cleanOutfit } from "./outfits.js";
 import { newWorld, makeRemote, applySnap, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
@@ -96,6 +96,10 @@ const pickCat = (i) => { catChoice = i; store.set("zoomies-cat", i); };
 const myCat = () => catFor(wallet(), catChoice);
 const myOutfit = () => cleanOutfit(wallet().worn);
 
+// Quick play's city is everyone's, one an hour: the button says which.
+const quickCity = () => { const m = quickMap(Date.now()); $("quickCity").textContent = `${m.icon} ${m.name} this hour`; };
+setInterval(quickCity, 5000);
+
 function toMenu(error = "") {
   cancelAnimationFrame(raf); stopMusic();
   view.style.filter = "";
@@ -116,6 +120,7 @@ function toMenu(error = "") {
   const daily = dailyReady(wal, dayOf()) ? "🐟 ×2 on today's first race" : wal.streak > 1 ? `🔥 ${wal.streak} days in a row` : "";
   $("best").textContent = [b && `Best: ${[medalOf?.icon, starLine].filter(Boolean).join(" ")} · ${fmt(b.race)} · lap ${fmt(b.lap)}`, daily].filter(Boolean).join(" · ");
   $("menuErr").textContent = error;
+  quickCity();
   lapButtons($("laps"), soloLaps(), true, (n) => { store.set("zoomies-laps", n); toMenu(); });
 }
 
@@ -644,13 +649,13 @@ function renderLobby(status) {
   cancelAnimationFrame(raf);
   show("lobby");
   $("roomCode").textContent = o.code;
-  const host = room?.host === PID, people = room?.players ?? [];
+  const host = room?.host === PID, people = room?.players ?? [], roomMap = mapById(room?.map) ?? MAPS[0];
   const meP = people.find((p) => p.id === PID);
   if (meP && meP.cat !== myCat() && owns(wallet(), CAT_SHOP[meP.cat])) pickCat(meP.cat); // the room gave us another cat
   const hostName = people.find((p) => p.id === room?.host)?.name ?? "the host";
   $("lobbyStatus").textContent = status ?? (
     room?.phase === "racing" ? "A race is on. You'll be in the next one." :
-    room?.autoStartIn > 0 ? `Starting in ${Math.ceil(room.autoStartIn / 1000)}s… empty seats get bots.` :
+    room?.autoStartIn > 0 ? `Racing in ${roomMap.icon} ${roomMap.name} in ${Math.ceil(room.autoStartIn / 1000)}s… empty seats get bots.` :
     host ? `Share the code. Start when everyone's in: empty seats get bots.` : `Waiting for ${hostName} to start…`);
   $("people").replaceChildren(...people.map((p) => {
     const li = document.createElement("li"), who = document.createElement("span"), small = document.createElement("small");
@@ -663,9 +668,8 @@ function renderLobby(status) {
   }));
   const taken = new Set(people.filter((p) => p.online && p.id !== PID).map((p) => p.cat));
   catButtons($("lobbyCats"), meP?.cat ?? myCat(), taken, (i) => { pickCat(i); o.sock.send({ type: "cat", cat: i }); });
-  $("lobbyLaps").hidden = !!room?.quick;
-  const roomMap = mapById(room?.map) ?? MAPS[0];
-  choiceButtons($("lobbyMap"), "City", MAPS.map((m) => [m.id, m.icon, m.name, host && room?.phase !== "racing" && !room?.quick && unlocked(m)]), roomMap.id, (id) => o.sock.send({ type: "map", map: id }));
+  $("lobbyLaps").hidden = $("lobbyMap").hidden = !!room?.quick;
+  choiceButtons($("lobbyMap"), "City", MAPS.map((m) => [m.id, m.icon, m.name, host && room?.phase !== "racing" && unlocked(m)]), roomMap.id, (id) => o.sock.send({ type: "map", map: id }));
   lapButtons($("lobbyLaps"), room?.laps ?? LAPS, host && room?.phase !== "racing", (n) => o.sock.send({ type: "laps", laps: n }));
   $("startRace").hidden = !host || room?.phase === "racing" || room?.quick && room?.phase === "lobby";
   $("startRace").textContent = people.filter((p) => p.online).length > 1 ? "Start race" : "Start with bots";
@@ -679,9 +683,9 @@ function quickPlay() {
   $("searchStatus").textContent = "Connecting…";
   const s = (search = openSocket("/quick", (msg) => {
     if (msg.type === "queue") $("searchStatus").textContent = msg.n > 1 ? `${msg.n} cats waiting… bots fill any empty seats in a few seconds.` : "Looking for other cats… bots fill any empty seats in a few seconds.";
-    if (msg.type === "match") { search = null; s.close(); store.set("zoomies-quicked", true); joinRoom(msg.code, { quick: { expect: msg.expect, map: msg.map } }); }
+    if (msg.type === "match") { search = null; s.close(); joinRoom(msg.code, { quick: { expect: msg.expect, map: msg.map } }); }
   }, () => { if (search === s) { search = null; toMenu("Couldn't reach the race server. Check your connection and try again."); } }));
-  s.ws.onopen = () => s.send({ type: "queue", id: PID, first: !store.get("zoomies-quicked") }); // a first quick race is in Paris
+  s.ws.onopen = () => s.send({ type: "queue", id: PID });
 }
 function cancelSearch() { const s = search; search = null; s?.close(); }
 

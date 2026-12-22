@@ -20,7 +20,7 @@ export const POWERS = {
   zoomies: ["Zoomies", "⚡", "A burst of speed for 3 s."],
   nine: ["Nine Lives", "💗", "Blocks the next hit, for up to 8 s."],
   cucumber: ["Cucumber", "🥒", "Dropped behind you: cats who hit it leap in fright."],
-  milk: ["Spilled Milk", "🥛", "A 4 s trail of milk that slows the cats behind."],
+  milk: ["Spilled Milk", "🥛", "A 2 s trail of milk that slows the cats behind."],
   knock: ["Knock It Off", "🪴", "A flower pot falls on the cat just ahead."],
   laser: ["Laser Pointer", "🔴", `The leader runs backwards after a red dot for ${EFFECT.laser} s. Tap JUMP 3× to break free.`],
   catnip: ["Catnip Cloud", "🌿", "A cloud that makes cats running through it dizzy."],
@@ -153,7 +153,7 @@ export function use(w, r, kind, target) {
     case "zoomies": Object.assign(r, { zoom: 3, zoomUse: n }); break;
     case "nine": r.shield = SHIELD; break;
     case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false }); break;
-    case "milk": Object.assign(r, { milk: 4, milkTick: 0, milkUse: n }); break;
+    case "milk": Object.assign(r, { milk: 2, milkTick: 0, milkUse: n }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
     case "catnip": ent({ kind, x: r.x + CAT_W / 2, y: r.y + CAT_H / 2, rad: 110, ttl: 4 }); break;
     case "laser": if (o) hit(w, o, "laser", r.i, n); break;
@@ -289,10 +289,13 @@ function move(w, r) {
   }
 }
 
+const TRAPS = new Set(["cucumber", "milk", "catnip"]); // left lying on the track (the pot is aimed at one cat; yarn has its bounce)
 function entities(w) {
-  const others = (e) => w.runners.filter((r) => r.i !== e.owner && racing(r));
+  const others = (e) => w.runners.filter((r) => (r.i !== e.owner || e.armed) && racing(r));
   for (const e of w.ents) {
     e.ttl -= DT;
+    // Your own trap gets you too, once you've been well clear of it: not as you drop it, nor when a network correction nudges you back.
+    if (TRAPS.has(e.kind) && Math.abs(w.runners[e.owner].x - e.x) > (e.rad ?? 0) + 2 * T) e.armed = true;
     switch (e.kind) {
       case "cucumber": {
         e.vy = Math.min(e.vy + GRAV * DT, MAX_FALL);
@@ -392,10 +395,10 @@ export function botInput(w, i) {
   if (!r.held) m.fireAt = null;
   else if (m.fireAt == null) m.fireAt = w.t + 0.6 + rand(w) * 2.4;
   const fire = !!r.held && w.t >= m.fireAt;
-  const dodge = () => { // jump a rival's cucumber or puddle, half the time
+  const dodge = () => { // jump a cucumber or puddle, half the time
     let jump = false;
     for (const e of w.ents) {
-      if ((e.kind !== "cucumber" && e.kind !== "milk") || e.owner === i || e.x < r.x || e.x - r.x > 60) continue;
+      if ((e.kind !== "cucumber" && e.kind !== "milk") || (e.owner === i && !e.armed) || e.x < r.x || e.x - r.x > 60) continue;
       if (!(e.id in (m.seen ??= {}))) m.seen[e.id] = rand(w) < 0.5;
       if (m.seen[e.id] && Math.abs(e.y + e.h - (r.y + CAT_H)) < 8) jump = true;
     }

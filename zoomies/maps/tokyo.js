@@ -335,7 +335,7 @@ export const TOKYO = {
   cover: "tower", // the landmark the home screen shows
   stars: 15,
   powers: {
-    milk: ["Ramen", "🍜", "A 4 s trail of spilled ramen broth that slows the cats behind."],
+    milk: ["Ramen", "🍜", "A 2 s trail of spilled ramen broth that slows the cats behind."],
     sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings its way to the cat just ahead."],
     pigeon: ["Origami Crane", "🕊️", "A paper crane flies you over everything for 2 s."],
     catnip: ["Sakura Cloud", "🌸", "A swirl of cherry blossom that makes cats running through it dizzy."],

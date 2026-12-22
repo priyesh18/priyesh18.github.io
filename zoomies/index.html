@@ -41,6 +41,9 @@
   .cat[aria-pressed="true"] { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .cat canvas { width: 78px; height: 52px; }
   /* home: your cat, the cities, then laps and the ways to play */
+  .playRow { flex-wrap: nowrap; min-width: 0; } .playRow button { flex: none; white-space: nowrap; } /* always one line: the code box gives way to a wide font */
+  #joinForm { display: flex; gap: 6px; align-items: center; min-width: 0; } #joinForm #code { flex: 0 1 auto; min-width: 0; }
+  #quick small { display: block; font-size: 12px; font-weight: 700; line-height: 1.1; }
   .home { width: min(980px, 100%); height: 100%; max-height: 560px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 8px; }
   .top { display: flex; align-items: center; gap: 8px; } .grow { flex: 1; }
   .reward { display: flex; align-items: center; gap: 12px; min-height: 30px; font-weight: 800; }
@@ -56,11 +59,12 @@
   .maps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 0; }
   .map { position: relative; border-radius: 16px; overflow: hidden; background: #1d1530; border: 3px solid transparent; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; text-align: left; min-height: 0; }
   .map[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 18px rgba(255,210,63,.35); }
+  .map canvas, .map .lock { grid-area: 1 / 1; min-width: 0; } /* the lock sits on the picture, whatever the label's height */
   .map canvas { width: 100%; height: 100%; display: block; object-fit: cover; min-height: 0; }
-  .map .label { padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
+  .map .label { grid-area: 2 / 1; padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
   .map .label small { color: var(--muted); font-size: 12px; }
   .map.locked canvas { filter: grayscale(.85) brightness(.45); }
-  .map .lock { position: absolute; inset: 0 0 auto 0; height: calc(100% - 46px); display: grid; place-items: center; text-align: center; font-weight: 800; }
+  .map .lock { position: relative; min-height: 0; display: grid; place-items: center; text-align: center; font-weight: 800; }
   .map .lock span { font-size: 26px; display: block; }
   /* the Wardrobe: your cat in its outfit beside the shop */
   .ward { width: min(900px, 100%); display: grid; gap: 8px; }
@@ -180,10 +184,12 @@
     .people canvas { width: 45px; height: 30px; }
   }
   /* the smallest phones: the play row, code box included, stays on one line */
-  @media (max-width: 700px) { .standingsRow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 6px; } td { padding: 3px 5px; } .home .big { padding: 8px 14px; } .home .ghost { padding: 8px 12px; } .home #code { width: 6em; } }
+  @media (max-width: 700px) { .standingsRow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 6px; } td { padding: 3px 5px; } .home .playRow { gap: 6px; } .home .big { padding: 8px 12px; } .home .ghost { padding: 8px 10px; } .home #code { width: 6em; } }
 
   #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+  /* home keeps its buttons clear of the screen's edges, past any notch */
+  #menu { padding: calc(14px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
   @media (prefers-reduced-motion: reduce) { .big:active, #power.spin { transform: none; } #power.ready .icon, #jump.mash { animation: none; } }
 </style>
 </head>
@@ -201,11 +207,11 @@
       <div class="maps" id="maps" role="group" aria-label="Pick a city"></div>
     </div>
     <div class="row" style="justify-content:space-between"><span class="best" id="best"></span><span class="grow"></span><a class="best" href="privacy.html">Privacy</a><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
-    <div class="row">
-      <button class="big alt" id="quick">⚡ Quick play</button>
-      <button class="big" id="host">Race friends</button>
-      <button class="ghost" id="play">Solo vs bots</button>
-      <form id="joinForm" class="row" style="gap:6px">
+    <div class="row playRow">
+      <button class="big alt" id="play">Solo vs bots</button>
+      <button class="big" id="quick">⚡ Quick play<small id="quickCity"></small></button>
+      <button class="ghost" id="host">Race friends</button>
+      <form id="joinForm">
         <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
         <button class="ghost">Join</button>
       </form>
