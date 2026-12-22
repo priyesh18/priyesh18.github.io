@@ -23,6 +23,8 @@
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  .ico { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; } /* icons.js */
 
   #menu, #wardrobe, #results, #lobby, #search, #pause, #guide {
     position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
@@ -54,7 +56,7 @@
   #key { font: inherit; width: 7em; color: var(--ink); background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: 4px 8px; }
   .pill { background: var(--card); border-radius: 999px; padding: 5px 12px; font-weight: 800; white-space: nowrap; }
   .homeMain { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 10px; min-height: 0; }
-  .home .me { background: var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; min-height: 0; }
+  .home .me { background: var(--card); border: 0; border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; min-height: 0; }
   .home .me canvas { width: 120px; height: 80px; } .home .me small { color: var(--muted); font-size: 12px; } .home .me .ghost { padding: 6px 12px; }
   .maps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 0; }
   .map { position: relative; border-radius: 16px; overflow: hidden; background: #1d1530; border: 3px solid transparent; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; text-align: left; min-height: 0; }
@@ -65,7 +67,7 @@
   .map .label small { color: var(--muted); font-size: 12px; }
   .map.locked canvas { filter: grayscale(.85) brightness(.45); }
   .map .lock { position: relative; min-height: 0; display: grid; place-items: center; text-align: center; font-weight: 800; }
-  .map .lock span { font-size: 26px; display: block; }
+  .map .lock span { display: block; } .map .lock .ico[data-name=lock] { font-size: 28px; display: block; margin: 0 auto 2px; }
   /* the Wardrobe: your cat in its outfit beside the shop */
   .ward { width: min(900px, 100%); display: grid; gap: 8px; }
   .wardMain { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 10px; }
@@ -74,10 +76,11 @@
   .ward .name { display: grid; gap: 2px; font-size: 13px; width: 100%; } .ward .name input { width: 100%; min-width: 0; }
   .shop { display: grid; gap: 8px; align-content: start; }
   .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .items .cat.own { cursor: pointer; }
   .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
   .act.buy { background: var(--accent); color: #2a1a00; }
-  .act:disabled { opacity: .5; cursor: default; }
+  .act:disabled { opacity: .75; cursor: default; }
   .bar { width: 90px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin: 4px auto 0; } .bar i { display: block; height: 100%; background: var(--accent); }
   .big { background: var(--accent); color: #2a1a00; border: 0; border-radius: 999px; padding: 12px 28px; font-weight: 800; font-size: 19px; box-shadow: 0 4px 0 #b8901a; }
   .big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8901a; }
@@ -96,9 +99,9 @@
   .tips li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
   .tips li span { font-size: 22px; flex: none; }
   .tips b { display: block; }
-  .mute.off { opacity: .4; text-decoration: line-through; }
-  .mute .q { font-size: 22px; font-weight: 900; color: var(--ink); } /* a plain ? in ink: the red ❓ emoji was lost on the dark button */
-  .mute.inline { position: static; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
+  .mute .q { font-size: 22px; font-weight: 900; color: var(--ink); }
+  .mute.inline { position: relative; top: auto; right: auto; flex: none; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
+  .mute.inline::after { content: ""; position: absolute; inset: -6px -5px; border-radius: 50%; } /* a full-size tap target round a small button */
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pad {
     position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: var(--pad); height: var(--pad); border-radius: 50%;
@@ -156,7 +159,7 @@
   .people small { display: block; color: var(--muted); font-weight: 400; }
   .cats.small { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .cats.small .cat { font-size: 11px; }
-  .cat:disabled { opacity: .3; cursor: not-allowed; }
+  .cat:disabled { color: var(--muted); cursor: not-allowed; } .cat:disabled canvas { opacity: .35; } /* dim the picture; the name and lock stay readable */
   .big:disabled { opacity: .5; cursor: default; }
 
   /* Phones held sideways are short: every screen must fit without scrolling (e2e checks it). */
@@ -201,16 +204,16 @@
       <h1 id="logo">Zoom<span>ies</span></h1>
       <form id="keyForm" hidden><input id="key" type="password" autocomplete="off" aria-label="Code" placeholder="code"></form><span class="grow"></span>
       <span class="pill" id="starsPill"></span><span class="pill" id="fishPill"></span>
-      <button class="mute inline" id="howTo" aria-label="How to play"><b class="q">?</b></button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button>
+      <button class="mute inline" id="howTo" aria-label="How to play"><b class="q">?</b></button> <button class="mute inline" id="musicMenu"></button> <button class="mute inline" id="muteMenu"></button>
     </div>
     <div class="homeMain">
-      <div class="me"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><button class="ghost" id="wardrobeBtn">👗 Wardrobe</button></div>
+      <button class="me" id="wardrobeBtn"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><span class="ghost"><i data-icon="hanger"></i> Wardrobe</span></button>
       <div class="maps" id="maps" role="group" aria-label="Pick a city"></div>
     </div>
     <div class="row" style="justify-content:space-between"><span class="best" id="best"></span><span class="grow"></span><a class="best" href="privacy.html">Privacy</a><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
     <div class="row playRow">
-      <button class="big alt" id="play">Solo vs bots</button>
-      <button class="big" id="quick">⚡ Quick play<small id="quickCity"></small></button>
+      <button class="big alt" id="play"><i data-icon="bot"></i> Solo vs bots</button>
+      <button class="big" id="quick"><i data-icon="bolt"></i> Quick play<small id="quickCity"></small></button>
       <button class="ghost" id="host">Race friends</button>
       <form id="joinForm">
         <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
@@ -223,11 +226,11 @@
 
 <section id="wardrobe" hidden aria-label="Wardrobe">
   <div class="ward">
-    <div class="top"><h1>Ward<span>robe</span></h1><span class="grow"></span><span class="pill" id="wardFish"></span><button class="big" id="closeWardrobe">Done</button></div>
+    <div class="top"><button class="mute inline" id="closeWardrobe" aria-label="Back"><i data-icon="back"></i></button><h1>Ward<span>robe</span></h1><span class="grow"></span><span class="pill" id="wardFish"></span></div>
     <div class="wardMain">
       <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label></div>
       <div class="shop">
-        <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cats">🐱 Cats</button><button data-tab="hats">🎩 Hats</button><button data-tab="collars">🎀 Collars</button></div>
+        <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cats"><i data-icon="cat"></i> Cats</button><button data-tab="hats"><i data-icon="hat"></i> Hats</button><button data-tab="collars"><i data-icon="collar"></i> Collars</button></div>
         <div class="items" id="cats" role="group" aria-label="Cats, hats and collars"></div>
       </div>
     </div>
@@ -236,9 +239,9 @@
 
 <section id="game" hidden>
   <canvas id="view" aria-label="The race"></canvas>
-  <button class="mute" id="pauseBtn" aria-label="Pause">⏸</button>
-  <button class="mute" id="music" aria-label="Turn music off">🎵</button>
-  <button class="mute" id="mute" aria-label="Turn sound off">🔊</button>
+  <button class="mute" id="pauseBtn" aria-label="Pause"></button>
+  <button class="mute" id="music"></button>
+  <button class="mute" id="mute"></button>
   <div id="netBadge" role="status" hidden>Reconnecting…</div>
   <button class="pad" id="jump" aria-label="Jump">JUMP</button>
   <button class="pad" id="power" aria-label="Use power-up" disabled><span class="icon" id="powerIcon"></span><span id="powerName">empty</span></button>
@@ -246,18 +249,16 @@
 
 <section id="lobby" hidden aria-label="Race lobby">
   <div class="panel">
-    <div class="row" style="justify-content:space-between">
-      <h1>Room <span class="code" id="roomCode"></span></h1>
-      <button class="ghost" id="share">🔗 Share invite</button>
+    <div class="top">
+      <button class="mute inline" id="leaveLobby" aria-label="Leave the room"><i data-icon="back"></i></button>
+      <h1>Room <span class="code" id="roomCode"></span></h1><span class="grow"></span>
+      <button class="ghost" id="share"><i data-icon="share"></i> Share invite</button>
     </div>
     <p class="sub" id="lobbyStatus" aria-live="polite"></p>
     <ul class="people" id="people" aria-label="Who's in"></ul>
     <div class="row"><div class="laps" id="lobbyMap" role="group" aria-label="City"></div><div class="laps" id="lobbyLaps" role="group" aria-label="Laps"></div></div>
     <div class="cats small" id="lobbyCats" role="group" aria-label="Pick your cat"></div>
-    <div class="row">
-      <button class="big" id="startRace">Start race</button>
-      <button class="ghost" id="leaveLobby">Leave</button>
-    </div>
+    <div class="row"><button class="big" id="startRace">Start race</button></div>
   </div>
 </section>
 
@@ -274,17 +275,17 @@
     <h1 id="pauseTitle">Paused</h1>
     <p class="sub" id="pauseSub"></p>
     <div class="row" style="justify-content:center">
-      <button class="big" id="resume">▶ Resume</button>
-      <button class="ghost" id="restart">↻ Restart race</button>
-      <button class="ghost" id="quit">🏠 Main menu</button>
+      <button class="big" id="resume">Resume</button>
+      <button class="ghost" id="restart"><i data-icon="restart"></i> Restart race</button>
+      <button class="ghost" id="quit">Main menu</button>
     </div>
   </div>
 </section>
 
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
-    <div class="row" style="justify-content:space-between"><h1>How to <span>play</span></h1><button class="big" id="closeGuide">Got it</button></div>
-    <p class="sub">JUMP for gaps and walls; ❓ boxes give power-ups (better the further back you are); 🐟 buy outfits. Keys: Space, Enter, Esc. <b>★ Stars unlock cities:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every 🐟 in a lap · Untouchable, 35 s without a hit.</p>
+    <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1></div>
+    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Stars unlock cities:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every fish in a lap · Untouchable, 35 s without a hit.</p>
     <ul class="tips" id="tips"></ul>
   </div>
 </section>
@@ -298,7 +299,7 @@
     <div class="standingsRow"><canvas id="podium" role="img" aria-label="The podium: the first three cats home"></canvas><table id="standings"></table></div>
     <div class="row">
       <button class="big" id="again">Race again</button>
-      <button class="ghost" id="toMenu">🏠 Main menu</button>
+      <button class="ghost" id="toMenu"><i data-icon="home"></i> Main menu</button>
     </div>
   </div>
 </section>

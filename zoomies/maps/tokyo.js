@@ -330,7 +330,6 @@ function drawTile(ctx, w, ch, c, r, x, y, lc) {
 export const TOKYO = {
   ...rows,
   id: "tokyo",
-  icon: "🗼",
   blurb: "Shibuya, the Shinkansen and Tokyo Tower",
   cover: "tower", // the landmark the home screen shows
   stars: 15,

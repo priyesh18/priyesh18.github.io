@@ -6,9 +6,13 @@ import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, au
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
+import { icon } from "./icons.js";
 import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs, rejoin } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
+const iconText = (el, name, text) => el.replaceChildren(icon(name), ` ${text}`); // an icon, then its words
+const fillIcons = (root) => root.querySelectorAll("[data-icon]").forEach((e) => e.replaceWith(icon(e.dataset.icon)));
+fillIcons(document);
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -54,7 +58,7 @@ function catButtons(el, selected, taken, onPick) {
   el.replaceChildren(...CATS.map((c, i) => {
     const b = document.createElement("button"), mine = owns(wal, CAT_SHOP[i]);
     b.className = "cat"; b.setAttribute("aria-pressed", i === selected); b.disabled = taken.has(i) || !mine;
-    b.append(catCanvas(i, 78, 52, undefined, i === selected ? myOutfit() : null), mine ? c.name : `🔒 ${c.name}`);
+    b.append(catCanvas(i, 78, 52, undefined, i === selected ? myOutfit() : null), ...(mine ? [c.name] : [icon("lock"), ` ${c.name}`]));
     if (taken.has(i)) b.title = "Another cat took this one";
     else if (!mine) b.title = "Buy this cat in the Wardrobe";
     b.onclick = () => onPick(i);
@@ -71,14 +75,15 @@ function catCanvas(i, wd, ht, pose, outfit) {
   drawCat(ctx, i, fit.x, fit.y, st);
   return cv;
 }
-// A row of choices: "Laps 2 3 4", "City 🗼 🛺". items: [value, text, aria-label, enabled]; a room's pick shows to everyone,
+// A row of choices: "Laps 2 3 4", "City Paris Mumbai". items: [value, text, aria-label, enabled, icon]; a room's pick shows to everyone,
 // but only the host's buttons work.
 function choiceButtons(el, label, items, selected, onPick) {
   const head = document.createElement("span");
   head.textContent = label;
-  el.replaceChildren(head, ...items.map(([v, text, aria, enabled]) => {
+  el.replaceChildren(head, ...items.map(([v, text, aria, enabled, name]) => {
     const b = document.createElement("button");
-    b.textContent = text; b.setAttribute("aria-pressed", v === selected); b.disabled = !enabled;
+    if (name) iconText(b, name, text); else b.textContent = text;
+    b.setAttribute("aria-pressed", v === selected); b.disabled = !enabled;
     b.setAttribute("aria-label", aria);
     b.onclick = () => onPick(v);
     return b;
@@ -97,7 +102,7 @@ const myCat = () => catFor(wallet(), catChoice);
 const myOutfit = () => cleanOutfit(wallet().worn);
 
 // Quick play's city is everyone's, one an hour: the button says which.
-const quickCity = () => { const m = quickMap(Date.now()); $("quickCity").textContent = `${m.icon} ${m.name} this hour`; };
+const quickCity = () => { const m = quickMap(Date.now()); iconText($("quickCity"), m.id, `${m.name} this hour`); };
 setInterval(quickCity, 5000);
 
 function toMenu(error = "") {
@@ -107,18 +112,23 @@ function toMenu(error = "") {
   setJump("");
   show("menu");
   const wal = wallet(), stars = wal.stars;
-  $("starsPill").textContent = `⭐ ${stars}`; $("starsPill").setAttribute("aria-label", `${stars} stars collected`);
-  $("fishPill").textContent = `🐟 ${wal.fish}`; $("fishPill").setAttribute("aria-label", `${wal.fish} fish`);
+  iconText($("starsPill"), "star", stars); $("starsPill").setAttribute("aria-label", `${stars} stars collected`);
+  iconText($("fishPill"), "fish", wal.fish); $("fishPill").setAttribute("aria-label", `${wal.fish} fish`);
   const cat = myCat();
   drawMe($("meCat"), cat, 120, 80);
   $("meName").textContent = store.get("zoomies-name") || "Cat"; $("meBreed").textContent = CATS[cat].name;
   const chosen = soloMap();
   $("maps").replaceChildren(...MAPS.map((m) => mapCard(m, m === chosen, stars, isUnlocked(wal, m))));
   const b = wal.best[chosen.id]?.[soloLaps()]; // this city at this many laps
-  const medalOf = Object.values(MEDALS).find((m) => m.rank === b?.medal);
-  const starLine = b ? "★".repeat(b.stars) + "☆".repeat(3 - b.stars) : "";
-  const daily = dailyReady(wal, dayOf()) ? "🐟 ×2 on today's first race" : wal.streak > 1 ? `🔥 ${wal.streak} days in a row` : "";
-  $("best").textContent = [b && `Best: ${[medalOf?.icon, starLine].filter(Boolean).join(" ")} · ${fmt(b.race)} · lap ${fmt(b.lap)}`, daily].filter(Boolean).join(" · ");
+  const best = [], daily = dailyReady(wal, dayOf()) ? ["fish", "×2 on today's first race"] : wal.streak > 1 ? ["flame", `${wal.streak} days in a row`] : null;
+  if (b) {
+    const won = document.createElement("span"), m = Object.values(MEDALS).find((m) => m.rank === b.medal);
+    won.setAttribute("role", "img"); won.setAttribute("aria-label", `${m ? `${m.name} medal, ` : ""}${b.stars} of 3 stars`);
+    won.append(...(m ? [icon(m.icon)] : []), ...[0, 1, 2].map((k) => icon(k < b.stars ? "star" : "starOff")));
+    best.push("Best: ", won, ` · ${fmt(b.race)} · lap ${fmt(b.lap)}`);
+  }
+  if (daily) best.push(b ? " · " : "", icon(daily[0]), ` ${daily[1]}`);
+  $("best").replaceChildren(...best);
   $("menuErr").textContent = error;
   quickCity();
   lapButtons($("laps"), soloLaps(), true, (n) => { store.set("zoomies-laps", n); toMenu(); });
@@ -126,21 +136,21 @@ function toMenu(error = "") {
 
 // A city on the home screen: a slice of its track, its name, and while locked, how many stars it needs.
 function mapCard(m, on, stars, open) {
-  const b = document.createElement("button"), cv = document.createElement("canvas"), label = document.createElement("span");
+  const b = document.createElement("button"), cv = document.createElement("canvas"), foot = document.createElement("span");
   b.className = open ? "map" : "map locked"; b.setAttribute("aria-pressed", on);
   b.setAttribute("aria-label", open ? `Race in ${m.name}` : `${m.name}, locked: ${stars} of ${m.stars} stars`);
   const dpr = devicePixelRatio || 1; cv.width = 300 * dpr; cv.height = 150 * dpr;
   drawMapThumb(cv.getContext("2d"), m, cv.width, cv.height);
-  label.className = "label";
+  foot.className = "label";
   const name = document.createElement("b"), small = document.createElement("small");
-  name.textContent = `${m.icon} ${m.name}`; small.textContent = m.blurb;
-  label.append(name, small);
-  b.append(cv, label);
+  iconText(name, m.id, m.name); small.textContent = m.blurb;
+  foot.append(name, small);
+  b.append(cv, foot);
   if (!open) {
     const lock = document.createElement("span");
     lock.className = "lock";
-    lock.innerHTML = `<span><span>🔒</span>★ ${stars} / ${m.stars}<span class="bar"><i style="width:${(stars / m.stars) * 100}%"></i></span></span>`;
-    b.append(lock);
+    lock.innerHTML = `<span><i data-icon="lock"></i><i data-icon="star"></i> ${stars} / ${m.stars}<span class="bar"><i style="width:${(stars / m.stars) * 100}%"></i></span></span>`;
+    fillIcons(lock); b.append(lock);
   }
   b.onclick = () => {
     if (!open) return ($("menuErr").textContent = `Collect ${m.stars} stars to unlock ${m.name}: you have ${stars}. Win stars in any race.`);
@@ -163,7 +173,7 @@ function openWardrobe() {
   show("wardrobe");
   const wal = wallet(), cat = myCat(), outfit = myOutfit();
   $("name").value = store.get("zoomies-name") ?? "";
-  $("wardFish").textContent = `🐟 ${wal.fish}`; $("wardFish").setAttribute("aria-label", `${wal.fish} fish`);
+  iconText($("wardFish"), "fish", wal.fish); $("wardFish").setAttribute("aria-label", `${wal.fish} fish`);
   drawMe($("wardCat"), cat, 180, 120);
   for (const b of $("wardTabs").children) b.setAttribute("aria-pressed", b.dataset.tab === wardTab);
   const kind = wardTab === "hats" ? "hat" : "collar";
@@ -173,16 +183,17 @@ function openWardrobe() {
   $("cats").replaceChildren(...cards.map((c) => shopCard(wal, c)));
 }
 function shopCard(wal, { item, name, cat, outfit, on }) {
-  const card = document.createElement("div"), label = document.createElement("span"), b = document.createElement("button");
+  const card = document.createElement("div"), title = document.createElement("span"), b = document.createElement("button");
   const mine = owns(wal, item), isCat = item.kind === "cat";
-  card.className = `cat${on ? " on" : ""}${mine ? "" : " locked"}`;
-  label.textContent = name;
-  if (on) b.textContent = isCat ? "✓ Racing" : "Take off";
+  card.className = `cat${on ? " on" : ""}${mine ? " own" : " locked"}`;
+  title.textContent = name;
+  if (on && isCat) iconText(b, "check", "Racing");
+  else if (on) b.textContent = "Take off";
   else if (mine) b.textContent = isCat ? "Pick" : "Wear";
-  else b.textContent = `🐟 ${item.price}`;
+  else iconText(b, "fish", item.price);
   b.className = mine ? "act" : wal.fish >= item.price ? "act buy" : "act";
   b.disabled = (on && isCat) || (!mine && wal.fish < item.price);
-  b.setAttribute("aria-label", mine ? `${b.textContent.replace("✓ ", "")}: ${name}` : `Buy ${name} for ${item.price} fish`);
+  b.setAttribute("aria-label", mine ? `${b.textContent.trim()}: ${name}` : `Buy ${name} for ${item.price} fish`);
   if (!mine && wal.fish < item.price) b.title = `${item.price - wal.fish} more fish`;
   b.onclick = () => {
     let w2 = mine ? wal : buy(wal, item);
@@ -192,7 +203,8 @@ function shopCard(wal, { item, name, cat, outfit, on }) {
     if (!mine) sfx("ding");
     openWardrobe();
   };
-  card.append(catCanvas(cat, 78, 52, undefined, outfit), label, b);
+  card.append(catCanvas(cat, 78, 52, undefined, outfit), title, b);
+  if (mine) card.onclick = (e) => { if (!b.contains(e.target)) b.click(); }; // the whole card, but fish are only spent on the price
   return card;
 }
 
@@ -206,7 +218,7 @@ function startWorld(world, slot) {
   if (w.t >= 0) startMusic(); // joined a race already running
   show("game");
   $("pause").hidden = $("netBadge").hidden = true;
-  $("pauseBtn").textContent = online ? "🚪" : "⏸";
+  $("pauseBtn").replaceChildren(icon(online ? "leave" : "pause"));
   $("pauseBtn").setAttribute("aria-label", online ? "Leave race" : "Pause");
   resize();
   if (autoPauses(w.net, document.hidden, portrait.matches)) pause(); // started in portrait or a hidden tab: wait for the player
@@ -233,9 +245,9 @@ function pause() {
   if (!online) { cancelAnimationFrame(raf); stopMusic(); }
   $("pauseTitle").textContent = invite ? "Join your friend's race?" : online ? "Leave the race?" : "Paused";
   $("pauseSub").textContent = online ? "A bot finishes this one for you." : invite ? "You'll leave this one." : "";
-  $("resume").textContent = online || invite ? "Keep racing" : "▶ Resume";
+  iconText($("resume"), "play", online || invite ? "Keep racing" : "Resume");
   $("restart").hidden = !!(online || invite);
-  $("quit").textContent = invite ? "🐈 Join friend" : online ? "🚪 Leave race" : "🏠 Main menu";
+  iconText($("quit"), ...(invite ? ["cat", "Join friend"] : online ? ["leave", "Leave race"] : ["home", "Main menu"]));
   $("pause").hidden = false;
   $("resume").focus();
 }
@@ -448,7 +460,8 @@ function showResults() {
   rows.sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.progress - a.progress);
   const place = online ? room?.slots?.[me]?.place || r.place : r.place;
   const over = !online || room?.phase === "over";
-  $("resultTitle").textContent = place === 1 ? `🏆 You won ${w.track.name}!` : place ? `You finished ${ordinal(place)}` : "Race over";
+  if (place === 1) iconText($("resultTitle"), "trophy", `You won ${w.track.name}!`);
+  else $("resultTitle").textContent = place ? `You finished ${ordinal(place)}` : "Race over";
   const lap = r.laps.length ? Math.min(...r.laps) : null;
   $("resultSub").innerHTML = r.done != null
     ? `Time ${fmt(r.done)} · best lap ${fmt(lap)} ${r.record ? '<span class="record">New record!</span>' : ""}${over ? "" : " · waiting for the others…"}`
@@ -488,23 +501,26 @@ function podiumFrame(now) {
 }
 
 // The medal stamps in, then the three stars one by one (the ones you missed stay grey, so you know what to aim for).
-const MEDALS = { gold: { icon: "🥇", name: "Gold", rank: 3 }, silver: { icon: "🥈", name: "Silver", rank: 2 }, bronze: { icon: "🥉", name: "Bronze", rank: 1 } };
+const MEDALS = { gold: { icon: "gold", name: "Gold", rank: 3 }, silver: { icon: "silver", name: "Silver", rank: 2 }, bronze: { icon: "bronze", name: "Bronze", rank: 1 } };
 function showMedal(r) {
   const box = $("medal");
   if (!r.stars) return box.replaceChildren();
   if (box.dataset.race === String(r.done)) return; // already showing this race's: don't replay it as standings come in
   box.dataset.race = String(r.done);
-  const m = MEDALS[r.medal] ?? { icon: "🐾", name: "No" }, el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const m = MEDALS[r.medal] ?? { icon: "paw", name: "No" }, el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const name = el("div", "name", `${m.name} medal`);
   name.append(el("small", "", r.newBest ? "New best!" : r.medal ? "" : "Finish top 3 for a medal"));
   const stars = r.stars.map((on, k) => {
-    const s = el("div", on ? "star" : "star off", "★");
+    const s = el("div", on ? "star" : "star off", "");
+    s.append(icon(on ? "star" : "starOff"));
     s.append(el("small", "", STARS[k][0]));
     s.style.animationDelay = `${0.75 + k * 0.3}s`;
     s.setAttribute("aria-label", `${STARS[k][0]}, ${STARS[k][1]}: ${on ? "earned" : "missed"}`); s.title = STARS[k][1];
     return s;
   });
-  box.replaceChildren(el("div", "stamp", m.icon), name, ...stars);
+  const stamp = el("div", "stamp", "");
+  stamp.append(icon(m.icon));
+  box.replaceChildren(stamp, name, ...stars);
   setTimeout(() => sfx("stamp"), 300);
   r.stars.forEach((on, k) => on && setTimeout(() => sfx("star"), 750 + k * 300));
 }
@@ -524,7 +540,8 @@ function showReward(p, place) {
   ].filter(([n]) => n > 0);
   if (p.daily) steps.push([p.total / 2, "×2 first race today"]);
   box.setAttribute("aria-label", `${p.total} fish: ${steps.map(([, t]) => t).join(", ")}${p.unlocked.map((id) => `. ${mapById(id).name} unlocked`).join("")}`);
-  const total = Object.assign(document.createElement("b"), { className: "total", textContent: "🐟 +0" });
+  const total = Object.assign(document.createElement("b"), { className: "total" });
+  iconText(total, "fish", "+0");
   const chip = Object.assign(document.createElement("span"), { className: "chip" });
   const end = Object.assign(document.createElement("span"), { className: "end" });
   total.setAttribute("aria-hidden", "true"); chip.setAttribute("aria-hidden", "true");
@@ -532,8 +549,9 @@ function showReward(p, place) {
   const tok = box.dataset.race, live = () => box.dataset.race === tok;
   const finish = () => {
     if (!live()) return;
-    total.textContent = `🐟 +${p.total}`; total.classList.add("done"); chip.textContent = "";
-    end.textContent = [p.daily && p.streak > 1 ? `🔥 ${p.streak} days in a row` : "", ...p.unlocked.map((id) => `🔓 ${mapById(id).name} unlocked!`)].filter(Boolean).join("  ");
+    iconText(total, "fish", `+${p.total}`); total.classList.add("done"); chip.textContent = "";
+    if (p.daily && p.streak > 1) end.append(icon("flame"), ` ${p.streak} days in a row  `);
+    for (const id of p.unlocked) end.append(icon("unlock"), ` ${mapById(id).name} unlocked!  `);
     if (p.unlocked.length) sfx("star");
   };
   if (reduceMotion.matches) return finish();
@@ -547,7 +565,7 @@ function showReward(p, place) {
     const id = setInterval(() => {
       if (!live()) return clearInterval(id);
       tick++; shown = tick === n ? to : Math.round(to - add + (add * tick) / n);
-      total.textContent = `🐟 +${shown}`; sfx("fish");
+      iconText(total, "fish", `+${shown}`); sfx("fish");
       if (tick === n) { clearInterval(id); setTimeout(next, 450); }
     }, 45);
   };
@@ -658,7 +676,7 @@ function renderLobby(status) {
   const hostName = people.find((p) => p.id === room?.host)?.name ?? "the host";
   $("lobbyStatus").textContent = status ?? (
     room?.phase === "racing" ? "A race is on. You'll be in the next one." :
-    room?.autoStartIn > 0 ? `Racing in ${roomMap.icon} ${roomMap.name} in ${Math.ceil(room.autoStartIn / 1000)}s… empty seats get bots.` :
+    room?.autoStartIn > 0 ? `Racing in ${roomMap.name} in ${Math.ceil(room.autoStartIn / 1000)}s… empty seats get bots.` :
     host ? `Share the code. Start when everyone's in: empty seats get bots.` : `Waiting for ${hostName} to start…`);
   $("people").replaceChildren(...people.map((p) => {
     const li = document.createElement("li"), who = document.createElement("span"), small = document.createElement("small");
@@ -672,7 +690,7 @@ function renderLobby(status) {
   const taken = new Set(people.filter((p) => p.online && p.id !== PID).map((p) => p.cat));
   catButtons($("lobbyCats"), meP?.cat ?? myCat(), taken, (i) => { pickCat(i); o.sock.send({ type: "cat", cat: i }); });
   $("lobbyLaps").hidden = $("lobbyMap").hidden = !!room?.quick;
-  choiceButtons($("lobbyMap"), "City", MAPS.map((m) => [m.id, m.icon, m.name, host && room?.phase !== "racing" && unlocked(m)]), roomMap.id, (id) => o.sock.send({ type: "map", map: id }));
+  choiceButtons($("lobbyMap"), "City", MAPS.map((m) => [m.id, m.name, host && !unlocked(m) ? `${m.name}, locked` : m.name, host && room?.phase !== "racing" && unlocked(m), host && !unlocked(m) ? "lock" : m.id]), roomMap.id, (id) => o.sock.send({ type: "map", map: id }));
   lapButtons($("lobbyLaps"), room?.laps ?? LAPS, host && room?.phase !== "racing", (n) => o.sock.send({ type: "laps", laps: n }));
   $("startRace").hidden = !host || room?.phase === "racing" || room?.quick && room?.phase === "lobby";
   $("startRace").textContent = people.filter((p) => p.online).length > 1 ? "Start race" : "Start with bots";
@@ -696,7 +714,7 @@ async function share() {
   const url = `${location.origin}${location.pathname}#room=${online.code}`;
   try {
     if (navigator.share) await navigator.share({ title: "Zoomies", text: `Race me across ${(mapById(online.room?.map) ?? MAPS[0]).name}! 🐈`, url });
-    else { await navigator.clipboard.writeText(url); $("share").textContent = "✓ Link copied"; setTimeout(() => ($("share").textContent = "🔗 Share invite"), 1800); }
+    else { await navigator.clipboard.writeText(url); iconText($("share"), "check", "Link copied"); setTimeout(() => iconText($("share"), "share", "Share invite"), 1800); }
   } catch {} // the share sheet was dismissed
 }
 
@@ -721,10 +739,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) last
 // sound can only start from a tap or key press
 addEventListener("pointerdown", unlock, true);
 addEventListener("keydown", unlock, true);
-const muteLabel = () => { for (const id of ["mute", "muteMenu"]) { $(id).textContent = isMuted() ? "🔇" : "🔊"; $(id).setAttribute("aria-label", isMuted() ? "Turn sound on" : "Turn sound off"); } };
+const muteLabel = () => { for (const id of ["mute", "muteMenu"]) { $(id).replaceChildren(icon(isMuted() ? "soundOff" : "sound")); $(id).setAttribute("aria-label", isMuted() ? "Turn sound on" : "Turn sound off"); } };
 for (const id of ["mute", "muteMenu"]) $(id).onclick = () => { setMuted(!isMuted()); muteLabel(); };
 muteLabel();
-const musicLabel = () => { for (const id of ["music", "musicMenu"]) { $(id).classList.toggle("off", !isMusicOn()); $(id).setAttribute("aria-label", isMusicOn() ? "Turn music off" : "Turn music on"); $(id).setAttribute("aria-pressed", isMusicOn()); } };
+const musicLabel = () => { for (const id of ["music", "musicMenu"]) { $(id).replaceChildren(icon(isMusicOn() ? "music" : "musicOff")); $(id).setAttribute("aria-label", isMusicOn() ? "Turn music off" : "Turn music on"); $(id).setAttribute("aria-pressed", isMusicOn()); } };
 for (const id of ["music", "musicMenu"]) $(id).onclick = () => { setMusicOn(!isMusicOn()); musicLabel(); };
 musicLabel();
 

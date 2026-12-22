@@ -1,0 +1,59 @@
+// The menus' icons, drawn here because emoji look different on every phone and vanish on some buttons. 24 x 24.
+import { OUT } from "./paint.js";
+
+const INK = "#fff8ec", GOLD = "#ffd23f";
+const shine = `fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3"`, dark = `fill="${OUT}" stroke="none"`, thin = `stroke="${OUT}" stroke-width="1.2"`;
+const STAR = "M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z";
+const medal = (fill, n) => `<path d="M7 3h4l2.5 6h-4zM17 3h-4l-2.5 6h4z" fill="#ff6b6b"/><circle cx="12" cy="14.5" r="6.3" fill="${fill}"/><path d="${n}" fill="none" ${thin} stroke-width="1.8"/>`;
+
+// A city's icon, by map id: what you'd know the city by at the size of a letter. No two may look alike.
+export const CITY_ICONS = {
+  paris: `<path d="M11 3h2l.8 7 1.6 5 3.8 6h-4.4c-.3-2-1.3-3-2.8-3s-2.500 1-2.800 3H4.800l3.800-6 1.600-5z" fill="#d9a066"/><path d="M8.800 10.200h6.400M7.300 15h9.400" ${thin}/>`,
+  mumbai: `<path d="M4 16V9.500C4 6 6 4.500 9 4.500h6l5 6.500v5z" fill="#ffd23f"/><path d="M4 12.500h16V17H4z" fill="#4fc46a"/><path d="M13.500 7h1.200l3 4h-4.200zM7 7.500h3.800V11H7z" fill="#dff3ff" ${thin}/><circle cx="7.500" cy="18" r="2.600" fill="#c9bfe6"/><circle cx="17" cy="18" r="2.600" fill="#c9bfe6"/>`,
+  tokyo: `<path d="M6 9h3v12H6zM15 9h3v12h-3z" fill="#ff5a4f"/><path d="M4.500 10.500h15v2.800h-15z" fill="#ff5a4f"/><path d="M2.800 3.500c5 1.500 13.400 1.500 18.400 0l-1 4.200H3.800z" fill="#ff5a4f"/>`,
+};
+// Pictures: flat colours with a dark outline and a pale rim, like the cats, so they read on any button. A shape
+// without its own stroke gets both.
+const PICTURES = {
+  ...CITY_ICONS,
+  star: `<path d="${STAR}" fill="${GOLD}"/>`,
+  starOff: `<path d="${STAR}" fill="#6f639c"/>`,
+  fish: `<path d="M15.500 12l5.500-5v10z" fill="#5fa8d3"/><ellipse cx="10.500" cy="12" rx="7.800" ry="5.400" fill="#8fd0f0"/><circle cx="6.500" cy="11" r="1.200" ${dark}/><path d="M11.500 9q2 3 0 6" ${shine}/>`,
+  bot: `<path d="M5 10L5.500 3.500 10 7.500h4l4.500-4L19 10z" fill="#b9c6dc"/><rect x="3.500" y="7.500" width="17" height="12.500" rx="4" fill="#dfe8f5"/><rect x="6" y="10" width="12" height="5" rx="2.500" ${dark}/><circle cx="9" cy="12.500" r="1.400" fill="#5ff0e0" stroke="none"/><circle cx="15" cy="12.500" r="1.400" fill="#5ff0e0" stroke="none"/><path d="M9.500 17.500h5" fill="none" ${thin}/>`,
+  lock: `<path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3h-2.600V8a1.900 1.900 0 0 0-3.800 0v3z" fill="#dfe4ec"/><rect x="4.500" y="10.500" width="15" height="10" rx="2.500" fill="${GOLD}"/><circle cx="12" cy="14.800" r="1.500" ${dark}/><path d="M12 15v2.700" ${thin}/>`,
+  unlock: `<path d="M7.500 11V7a4.500 4.500 0 0 1 8.800-1.300l-2.500.8A1.900 1.900 0 0 0 10.100 7v4z" fill="#dfe4ec"/><rect x="4.500" y="10.500" width="15" height="10" rx="2.500" fill="#7cf07c"/><circle cx="12" cy="14.800" r="1.500" ${dark}/><path d="M12 15v2.700" ${thin}/>`,
+  cat: `<path d="M4 12L4.500 3.500 10 7.500h4l5.500-4L20 12c.5 5-3 8.500-8 8.500S3.500 17 4 12z" fill="#ff9d45"/><circle cx="8.700" cy="12.500" r="1.300" ${dark}/><circle cx="15.300" cy="12.500" r="1.300" ${dark}/><path d="M12 15v1m-2.300 1.300q1.300.8 2.300-1.300 1 2.100 2.300 1.300" fill="none" ${thin}/>`,
+  hat: `<path d="M7 4h10l-1 13H8z" fill="#8f7fd6"/><path d="M7.600 12.500h8.800l-.3 4H7.900z" fill="#ff6b6b" ${thin}/><path d="M3 16.500h18v3.500H3z" fill="#8f7fd6"/>`,
+  collar: `<path d="M3.500 5c1 9 16 9 17 0l-2.700-1c-1.500 5.500-10.100 5.500-11.600 0z" fill="#ff6b6b"/><circle cx="12" cy="15.800" r="4.700" fill="${GOLD}"/><path d="M9 15.500h6M12 17v2" ${thin}/>`,
+  gold: medal(GOLD, "M10.700 12.800l1.500-1V17.500"),
+  silver: medal("#dfe4ec", "M10 12.700c.8-2 4-1.300 3.500.8-.3 1.300-2.500 2.500-3.500 3.800h4"),
+  bronze: medal("#e39a5c", "M10.200 12h3.600l-2 2.200c3 0 2.500 3.300 0 3.300q-1.200 0-1.900-.8"),
+  paw: `<ellipse cx="12" cy="16" rx="5" ry="4.300" fill="#c9bfe6"/><circle cx="5.500" cy="11.500" r="2" fill="#c9bfe6"/><circle cx="9.500" cy="7" r="2.200" fill="#c9bfe6"/><circle cx="14.500" cy="7" r="2.200" fill="#c9bfe6"/><circle cx="18.500" cy="11.500" r="2" fill="#c9bfe6"/>`,
+  trophy: `<path d="M7 5H3.500c0 4 1.500 6.500 5 7M17 5h3.500c0 4-1.500 6.500-5 7" fill="none"/><path d="M6.500 3.500h11c0 6-1.500 10-4.300 10.800V17h3v3.500H7.800V17h3v-2.700C8 13.500 6.500 9.500 6.500 3.500z" fill="${GOLD}"/>`,
+  flame: `<path d="M12.500 3c.5 4 5.500 6 5.500 11.500a6 6 0 0 1-12 0c0-3 1.500-4.500 2.500-6.500.8 1 1.200 1.800 1.500 2.800C11.500 9 12.500 6 12.500 3z" fill="#ff8a3d"/><path d="M12 13c1 1.500 2.300 2.300 2.300 4a2.300 2.300 0 0 1-4.600 0c0-1.700 1.300-2.500 2.300-4z" fill="${GOLD}" stroke="none"/>`,
+};
+// Glyphs: one flat colour, the button's own text colour, so they are as readable as its words.
+const GLYPHS = {
+  bolt: `<path d="M14.500 2L4.500 13.500h6L9 22l10.500-12h-6.200z" fill="currentColor" stroke="none"/>`,
+  hanger: `<path d="M9 7a3 3 0 1 1 4 2.800c-.7.3-1 .7-1 1.700M12 11.500l9 6.500c1 .8.500 2-.6 2H3.600c-1.100 0-1.600-1.200-.6-2z"/>`,
+  back: `<path d="M20 12H4.500M11 5l-7 7 7 7"/>`,
+  sound: `<path d="M3 9h4l5-4.500v15L7 15H3z" fill="currentColor"/><path d="M15.500 9q2 3 0 6M18.500 6q4 6 0 12"/>`,
+  soundOff: `<path d="M3 9h4l5-4.500v15L7 15H3z" fill="currentColor"/><path d="M16 9.500l5 5m0-5l-5 5"/>`,
+  music: `<path d="M9 17.500V5.500l10-2v12"/><ellipse cx="6.500" cy="17.500" rx="2.700" ry="2.200" fill="currentColor"/><ellipse cx="16.500" cy="15.500" rx="2.700" ry="2.200" fill="currentColor"/>`,
+  musicOff: `<path d="M9 17.500V5.500l10-2v12"/><ellipse cx="6.500" cy="17.500" rx="2.700" ry="2.200" fill="currentColor"/><ellipse cx="16.500" cy="15.500" rx="2.700" ry="2.200" fill="currentColor"/><path d="M3 3l18 18"/>`,
+  share: `<path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M6 11.500H4.500v9h15v-9H18"/>`,
+  check: `<path d="M4.500 12.500l5 5 10-11"/>`,
+  pause: `<path d="M8 5v14M16 5v14" stroke-width="4"/>`,
+  play: `<path d="M7 4.500v15L19.500 12z" fill="currentColor"/>`,
+  restart: `<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.200h-4.200"/>`,
+  home: `<path d="M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5.500h4V20"/>`,
+  leave: `<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>`,
+};
+export const ICONS = [...Object.keys(PICTURES), ...Object.keys(GLYPHS)];
+
+const group = (stroke, width, shapes) => `<g fill="none" stroke="${stroke}" stroke-width="${width}">${shapes}</g>`;
+export function icon(name) {
+  const t = document.createElement("template"), pic = PICTURES[name];
+  t.innerHTML = `<svg class="ico" data-name="${name}" viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" overflow="visible">${pic ? group(INK, 4, pic) + group(OUT, 1.7, pic) : group("currentColor", 2.4, GLYPHS[name])}</svg>`;
+  return t.content.firstChild;
+}

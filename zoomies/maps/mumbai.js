@@ -310,7 +310,6 @@ function drawTile(ctx, w, ch, c, r, x, y, lc) {
 export const MUMBAI = {
   ...rows,
   id: "mumbai",
-  icon: "🛺",
   blurb: "chawl rooftops, local trains and the Sea Link",
   cover: "sealink", // the landmark the home screen shows
   stars: 6,

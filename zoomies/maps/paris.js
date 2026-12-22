@@ -206,7 +206,6 @@ const cathedralAt = rows.decos.find((d) => d.kind === "cathedral"), seineAt = ro
 export const PARIS = {
   ...rows,
   id: "paris",
-  icon: "🗼",
   blurb: "rooftops, awnings and the Eiffel Tower",
   cover: "eiffel", // the landmark the home screen shows
   stars: 0, // stars collected to unlock it
