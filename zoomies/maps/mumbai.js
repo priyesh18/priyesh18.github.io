@@ -121,7 +121,7 @@ function towers(ctx, camX, viewW, para, step, base, color, lit) {
     ctx.fillStyle = color; ctx.fillRect(x, base - h, wd, h + 400);
     if (tall) ctx.fillRect(x + wd * 0.4, base - h - 16, 2, 16); // an antenna
     if (lit) for (let wy = base - h + 10; wy < base; wy += 14) for (let wx = x + 4; wx < x + wd - 5; wx += 9)
-      if (hash(k * 131 + wx * 7 + wy) > 0.6) { ctx.fillStyle = "rgba(255,226,150,.5)"; ctx.fillRect(wx, wy, 4, 6); }
+      if (hash(k * 131 + wx * 7 + wy) > 0.85) { ctx.fillStyle = "rgba(255,226,150,.35)"; ctx.fillRect(wx, wy, 4, 6); }
   }
 }
 function palms(ctx, camX, viewW, para, step, base, color) {
@@ -259,8 +259,9 @@ function carriage(ctx, x, y, lc, r) { // a Mumbai local's carriage: maroon and c
   if (last) line(ctx, x + T - 0.6, y, x + T - 0.6, y + T, OUT, 1.2);
   if (front && r === 8) { ell(ctx, x + T - 6, y + 12, 3, 3, "#fff6b0"); ctx.fillStyle = "#ffd23f"; ctx.fillRect(x + T - 10, y + 20, 10, 3); }
 }
-const PASTEL = ["#f2c6a0", "#bfe3d0", "#f5e29a", "#c9d7f2", "#f0b8c8", "#e9d3b5"];
-const LAUNDRY = ["#ff4fa3", "#ffd23f", "#3fa0ff", "#3ecf6a", "#ffffff", "#ff8a3c"];
+// A few related tones, like Paris: the track must be the clearest thing on screen, the city stays behind it.
+const PASTEL = ["#ecd3b4", "#e2c9ad", "#d8cbb8"]; // weathered chawl plaster
+const LAUNDRY = ["#c46a5a", "#f1ece2"];
 function drawTile(ctx, w, ch, c, r, x, y, lc) {
   const above = tile(w, c, r - 1);
   if (ch === "#" && on(SEA, lc)) return deck(ctx, x, y, lc);
@@ -279,12 +280,12 @@ function drawTile(ctx, w, ch, c, r, x, y, lc) {
     if (above !== "#") { // a flat roof with a low parapet
       ctx.fillStyle = "#8a8072"; ctx.fillRect(x, y, T, 5); ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x, y, T, 1.5);
     } else { // a chawl window: green shutters, and laundry out to dry
-      const sh = hash(c * 31 + r) > 0.5 ? "#2f8a6a" : "#2f6aa8";
+      const sh = "#4f7d6c";
       ctx.fillStyle = "#3a3346"; ctx.fillRect(x + 9, y + 6, 14, 16);
       ctx.fillStyle = sh; ctx.fillRect(x + 5, y + 6, 4, 16); ctx.fillRect(x + 23, y + 6, 4, 16);
-      if (hash(c * 17 + r * 3) > 0.55) { ctx.fillStyle = "#ffd690"; ctx.fillRect(x + 11, y + 8, 10, 12); }
+      if (hash(c * 17 + r * 3) > 0.55) { ctx.fillStyle = "#f0d49c"; ctx.fillRect(x + 11, y + 8, 10, 12); }
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x + 4, y + 23, 24, 2);
-      if (hash(c * 7 + r * 13) > 0.7) { line(ctx, x + 2, y + 25, x + 30, y + 25, "#ddd", 1); for (let k = 0; k < 3; k++) { ctx.fillStyle = LAUNDRY[Math.floor(hash(c + k * 5 + r) * LAUNDRY.length)]; ctx.fillRect(x + 4 + k * 9, y + 25, 6, 6); } }
+      if (hash(c * 7 + r * 13) > 0.85) { line(ctx, x + 2, y + 25, x + 30, y + 25, "#ddd", 1); for (let k = 0; k < 3; k++) { ctx.fillStyle = LAUNDRY[Math.floor(hash(c + k * 5 + r) * LAUNDRY.length)]; ctx.fillRect(x + 4 + k * 9, y + 25, 6, 6); } }
     }
     ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.fillRect(x, y + T - 1, T, 1);
   } else if (ch === "B") { // a black plastic water tank, on every Mumbai roof
@@ -294,12 +295,12 @@ function drawTile(ctx, w, ch, c, r, x, y, lc) {
   } else if (ch === "=") { // a blue tarp, or a market stall's striped shade
     if (hash(Math.floor(lc / 6) + 3) > 0.4) tarp(ctx, x, y, T);
     else {
-      for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "#ffd23f" : "#2f9a5a"; ctx.fillRect(x + k * 8, y, 8, 9); }
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "#efe4cc" : "#b5573f"; ctx.fillRect(x + k * 8, y, 8, 9); }
       ctx.fillStyle = "#2b2f3d"; ctx.fillRect(x, y, T, 2);
     }
   } else if (ch === "E") { // the foot-over-bridge: a steel deck with a handrail
     ctx.fillStyle = "#7d8794"; ctx.fillRect(x, y, T, 5);
-    ctx.fillStyle = "#ffd23f"; ctx.fillRect(x, y + 5, T, 2);
+    ctx.fillStyle = "#c9b27a"; ctx.fillRect(x, y + 5, T, 2);
     line(ctx, x, y - 10, x + T, y - 10, "#9aa3ae", 1.5); line(ctx, x + 4, y - 10, x + 4, y, "#9aa3ae", 1.5);
     line(ctx, x, y + 7, x + T / 2, y + 13, "#6b7480", 1.4); line(ctx, x + T / 2, y + 13, x + T, y + 7, "#6b7480", 1.4);
 
@@ -326,9 +327,9 @@ export const MUMBAI = {
       ctx.fillStyle = g; ctx.fillRect(camX, viewTop, viewW, viewH);
       ctx.save(); ctx.translate(camX, 0);
       if (!w.twist) { ctx.fillStyle = "rgba(255,190,90,.9)"; ctx.beginPath(); ctx.arc(viewW * 0.7, 6.2 * T, 40, 0, Math.PI * 2); ctx.fill(); }
-      towers(ctx, camX, viewW, 0.15, 70, 9 * T, w.twist ? "#4a5568" : "#8a5a8a", w.twist);
-      palms(ctx, camX, viewW, 0.3, 120, 9.5 * T, w.twist ? "#2f3a48" : "#6a3f5a");
-      towers(ctx, camX, viewW, 0.4, 110, 10 * T, w.twist ? "#3a4656" : "#5d3f6a", true);
+      towers(ctx, camX, viewW, 0.15, 70, 9 * T, w.twist ? "#5a6577" : "#9a7690", false);
+      palms(ctx, camX, viewW, 0.3, 120, 9.5 * T, w.twist ? "#46505e" : "#7d5e74");
+      towers(ctx, camX, viewW, 0.4, 110, 10 * T, w.twist ? "#4c5868" : "#755a78", true);
       if (w.twist) { // monsoon rain
         ctx.strokeStyle = "rgba(200,220,255,.35)"; ctx.lineWidth = 1.2; ctx.beginPath();
         for (let k = 0; k < 90; k++) { const x = (hash(k) * viewW * 1.2 + now * 0.05 * (1 + hash(k * 3))) % (viewW * 1.2) - viewW * 0.1, y = viewTop + ((hash(k * 7) * viewH + now * 0.6) % viewH); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }

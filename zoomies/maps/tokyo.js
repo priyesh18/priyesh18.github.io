@@ -104,7 +104,6 @@ const rows = track("Tokyo",
 const at = (kind) => rows.decos.find((d) => d.kind === kind);
 const TOWER = at("tower"), SHIB = at("shibuya"), SHIN = at("shinkansen"), BRIDGE = at("bridge");
 const on = (d, lc) => lc >= d.c && lc < d.c + d.cols;
-const NEON = ["#ff4fa3", "#38e1ff", "#ffd23f", "#a45bff"]; // the drinks in a vending machine
 
 // ---- sky: a city dusk with Mt Fuji far off; from lap 2 the sakura storm
 function fuji(ctx, camX, viewW, twist) {
@@ -124,13 +123,12 @@ function skyline(ctx, camX, viewW, para, step, base, color, lit) {
   for (let k = first; k < first + viewW / step + 3; k++) {
     const tall = hash(k * 5 + step) > 0.5, h = (tall ? 170 : 70) + hash(k * 7 + step) * 90, x = k * step - off, wd = step * (tall ? 0.5 : 0.8);
     ctx.fillStyle = color; ctx.fillRect(x, base - h, wd, h + 400);
-    if (tall && hash(k * 3) > 0.5) { ctx.fillStyle = "#ff4040"; ctx.fillRect(x + wd / 2 - 2, base - h - 4, 4, 4); } // an aircraft light
     if (lit) for (let wy = base - h + 10; wy < base; wy += 12) for (let wx = x + 4; wx < x + wd - 5; wx += 8)
-      if (hash(k * 131 + wx * 7 + wy) > 0.55) { ctx.fillStyle = "rgba(255,236,170,.45)"; ctx.fillRect(wx, wy, 4, 5); }
+      if (hash(k * 131 + wx * 7 + wy) > 0.85) { ctx.fillStyle = "rgba(255,236,170,.35)"; ctx.fillRect(wx, wy, 4, 5); }
   }
 }
 function petals(ctx, viewW, viewTop, viewH, now) { // the sakura storm
-  for (let k = 0; k < 70; k++) {
+  for (let k = 0; k < 35; k++) {
     const x = (hash(k) * viewW * 1.3 - now * 0.06 * (1 + hash(k * 3))) % (viewW * 1.3), px = x < 0 ? x + viewW * 1.3 : x;
     const y = viewTop + ((hash(k * 7) * viewH + now * 0.05 * (1 + hash(k * 5))) % viewH);
     ctx.save(); ctx.translate(px - viewW * 0.15, y + Math.sin(now / 400 + k) * 8); ctx.rotate(now / 500 + k);
@@ -180,17 +178,16 @@ function shibuyaBack(ctx, x0, now) { // the buildings round the scramble crossin
   };
   // the glass corner building with its big screen and the shop sign under it
   block(1, 8, 6.5, "#56627a", "rgba(200,220,240,.35)");
-  const sx = X(1.6), sw = 6.8 * T, sy = B - 5.8 * T, sh = 2.3 * T, hue = (now / 120) % 360;
+  const sx = X(1.6), sw = 6.8 * T, sy = B - 5.8 * T, sh = 2.3 * T;
   ctx.fillStyle = "#1c1f26"; ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 6);
-  const g = ctx.createLinearGradient(sx, 0, sx + sw, 0); g.addColorStop(0, `hsl(${hue} 45% 55%)`); g.addColorStop(1, `hsl(${(hue + 60) % 360} 45% 40%)`);
-  ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
+  ctx.fillStyle = "#7f93ab"; ctx.fillRect(sx, sy, sw, sh); // the screen, one quiet colour
   ctx.fillStyle = "#f0e6c8"; ctx.fillRect(X(2), B - 2.3 * T, 6 * T, 14);
-  ctx.fillStyle = "#2b5aa8"; ctx.fillRect(X(2) + 4, B - 2.3 * T + 4, 4.4 * T, 6);
+  ctx.fillStyle = "#b5573f"; ctx.fillRect(X(2) + 4, B - 2.3 * T + 4, 4.4 * T, 6);
   // a station-side block with stacked signboards
   block(11, 6, 5, "#8a8478", "rgba(255,230,170,.35)");
-  for (const [k, col] of [[0, "#c9463d"], [1, "#e8c24a"], [2, "#3f7fbf"]]) { ctx.fillStyle = col; ctx.fillRect(X(11.4), B - (4.4 - k * 1.1) * T, 5.2 * T, 0.7 * T); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X(11.8), B - (4.4 - k * 1.1) * T + 9, 3 * T, 4); }
+  for (const k of [0, 1, 2]) { ctx.fillStyle = k === 1 ? "#efe4cc" : "#b5573f"; ctx.fillRect(X(11.4), B - (4.4 - k * 1.1) * T, 5.2 * T, 0.7 * T); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X(11.8), B - (4.4 - k * 1.1) * T + 9, 3 * T, 4); }
   block(18, 5, 7, "#6e6a78", "rgba(255,230,170,.3)");
-  ctx.fillStyle = "#b03a48"; ctx.fillRect(X(18.6), B - 6.4 * T, 3.8 * T, 1.6 * T); // its billboard
+  ctx.fillStyle = "#9c6a62"; ctx.fillRect(X(18.6), B - 6.4 * T, 3.8 * T, 1.6 * T); // its billboard
   // the 109 tower: a silver cylinder on the corner, its name down the front
   const tx = X(26), tw = 3.4 * T, top = B - 8 * T;
   const cg = ctx.createLinearGradient(tx, 0, tx + tw, 0); cg.addColorStop(0, "#8d939c"); cg.addColorStop(0.45, "#dfe3e8"); cg.addColorStop(1, "#7b818b");
@@ -216,7 +213,7 @@ function bridgeBack(ctx, x0) { // the Rainbow Bridge: two white towers, the main
   for (let k = 1; k < 20; k++) { const f = k / 20, x = towers[0] + (towers[1] - towers[0]) * f, y = topY + 4 + 5 * T * 2 * f * (1 - f); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, deck); ctx.stroke(); }
   for (let k = 0; k < 18; k++) { // the bridge's lights along the cable, in rainbow colours
     const f = (k + 0.5) / 18, x = towers[0] + (towers[1] - towers[0]) * f, y = topY + 4 + 5 * T * 2 * f * (1 - f);
-    ctx.fillStyle = `hsl(${k * 20} 90% 70%)`; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,240,210,.8)"; // the cable lights, in one warm white ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -264,7 +261,7 @@ function viaduct(ctx, x, y, r, lc) { // under the Shinkansen: a concrete viaduct
   if (r === 9) { ctx.fillStyle = "#c4c9d1"; ctx.fillRect(x, y, T, 3); ctx.fillStyle = "#5e646e"; ctx.fillRect(x, y + 3, T, 3); }
   else if (lc % 6 === 0) { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(x + 4, y, 8, T); } // a pier's shadow
 }
-const CONCRETE = ["#b9b7b0", "#cfc9bd", "#a9adb4", "#d6cfc2", "#bfb4a6", "#9fa6ad"];
+const CONCRETE = ["#d3ccbf", "#c8c2b7", "#dad2c4"]; // a few related tones, like Paris
 function building(ctx, x, y, c, r, lc, above, w) { // an office or apartment block: concrete, a grid of windows, a parapet
   ctx.fillStyle = CONCRETE[Math.floor(hash(Math.floor(lc / 5) + 29) * CONCRETE.length)]; ctx.fillRect(x, y, T, T);
   if (above !== "#") {
@@ -295,13 +292,13 @@ function crossing(ctx, x, y, r, lc) { // the street: pavement at the edges, the 
 function signboard(ctx, x, y, lc) { // a shop sign hung over the street, lit from inside
   ctx.fillStyle = "#2a2a30"; ctx.fillRect(x, y, T, 11);
   ctx.fillStyle = "#f3ead2"; ctx.fillRect(x + 1, y + 2, T - 2, 7);
-  ctx.fillStyle = ["#c9463d", "#2b5aa8", "#3d8a5a"][Math.floor(lc / 7) % 3]; ctx.fillRect(x + 1, y + 2, T - 2, 2);
+  ctx.fillStyle = "#b5573f"; ctx.fillRect(x + 1, y + 2, T - 2, 2);
 }
 function vending(ctx, x, y) { // a vending machine, Tokyo's street furniture
   ctx.strokeStyle = OUT; ctx.lineWidth = 1.2;
   poly(ctx, [[x + 4, y + T], [x + 4, y + 1], [x + 28, y + 1], [x + 28, y + T]], "#e9eef5");
   ctx.fillStyle = "#cfe8ff"; ctx.fillRect(x + 7, y + 4, 18, 12);
-  for (let k = 0; k < 4; k++) { ctx.fillStyle = NEON[k]; ctx.fillRect(x + 8 + k * 4.4, y + 6, 3, 8); }
+  for (let k = 0; k < 4; k++) { ctx.fillStyle = "#9aa7b8"; ctx.fillRect(x + 8 + k * 4.4, y + 6, 3, 8); }
   ctx.fillStyle = "#3a3f4a"; ctx.fillRect(x + 8, y + 22, 16, 5);
 }
 function acUnit(ctx, x, y) { // a rooftop air-conditioner: a grey box with its fan
@@ -347,12 +344,12 @@ export const TOKYO = {
     sky(ctx, w, camX, viewW, viewTop, viewH, now) {
       const g = ctx.createLinearGradient(0, viewTop, 0, viewTop + viewH);
       if (w.twist) { g.addColorStop(0, "#5a4f9a"); g.addColorStop(0.55, "#e59ac0"); g.addColorStop(1, "#ffd6e2"); }
-      else { g.addColorStop(0, "#232a66"); g.addColorStop(0.55, "#7a5ca8"); g.addColorStop(1, "#ff9a8b"); }
+      else { g.addColorStop(0, "#3d4390"); g.addColorStop(0.6, "#b07c9c"); g.addColorStop(1, "#f2b58e"); } // a dusk as light as Paris's, so dark cats read
       ctx.fillStyle = g; ctx.fillRect(camX, viewTop, viewW, viewH);
       ctx.save(); ctx.translate(camX, 0);
       fuji(ctx, camX, viewW, w.twist);
-      skyline(ctx, camX, viewW, 0.15, 60, 9.2 * T, w.twist ? "#7a6aa8" : "#4a3f78", false);
-      skyline(ctx, camX, viewW, 0.35, 95, 10 * T, w.twist ? "#5d4f8a" : "#342c5c", true);
+      skyline(ctx, camX, viewW, 0.15, 60, 9.2 * T, w.twist ? "#8a7cae" : "#7a6c98", false);
+      skyline(ctx, camX, viewW, 0.35, 95, 10 * T, w.twist ? "#6e6296" : "#5e5480", true);
       if (w.twist) petals(ctx, viewW, viewTop, viewH, now);
       ctx.restore();
     },

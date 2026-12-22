@@ -117,7 +117,46 @@ function poseOf(C, st, t, k, rt) {
 
 // A cat facing right in its 30x26 box at (x, y). st: phase (run cycle), vy, ground, t and the status effects;
 // idle (the countdown), win (at rest past the line) or pose (a pose by name) pick a personality pose; outfit: { hat, collar } ids.
+// Cats and fish get a pale rim so they read on the dark skies and screens. It must follow the silhouette (a rim on
+// each shape would light up the body where the head overlaps it), so the drawing is painted into a scratch layer, its
+// silhouette filled pale and stamped round it at 8 small offsets, then the drawing goes on top. No blur filter: a
+// drop-shadow cost ~0.5 s a frame on a throttled CPU. Without OffscreenCanvas (old browsers, the tests' stand-in
+// canvases) it's drawn plain. box: [x0, y0, x1, y1] round the drawing, in the current units; kept tight because the
+// layer's size is the rim's whole cost.
+const RIM = "rgba(255,246,230,.92)", layers = [];
+const scratch = (k, wd, ht) => {
+  const l = layers[k];
+  if (!l || l.width < wd || l.height < ht) layers[k] = new OffscreenCanvas(Math.max(wd, l?.width ?? 0), Math.max(ht, l?.height ?? 0));
+  return layers[k];
+};
+function rimmed(ctx, [u0, v0, u1, v1], paint) {
+  const m = typeof OffscreenCanvas === "function" && ctx.getTransform?.();
+  if (!m || typeof m.a !== "number" || !ctx.canvas) return paint(ctx);
+  const xs = [], ys = [];
+  for (const [u, v] of [[u0, v0], [u1, v0], [u0, v1], [u1, v1]]) { xs.push(m.a * u + m.c * v + m.e); ys.push(m.b * u + m.d * v + m.f); }
+  const x0 = Math.max(0, Math.floor(Math.min(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys)));
+  const wd = Math.min(ctx.canvas.width, Math.ceil(Math.max(...xs))) - x0, ht = Math.min(ctx.canvas.height, Math.ceil(Math.max(...ys))) - y0;
+  if (wd <= 0 || ht <= 0) return;
+  const body = scratch(0, wd, ht), rim = scratch(1, wd, ht), bc = body.getContext("2d"), rc = rim.getContext("2d");
+  bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, wd, ht);
+  bc.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+  paint(bc);
+  rc.globalCompositeOperation = "copy"; rc.drawImage(body, 0, 0, wd, ht, 0, 0, wd, ht); // the silhouette, filled pale
+  rc.globalCompositeOperation = "source-in"; rc.fillStyle = RIM; rc.fillRect(0, 0, wd, ht);
+  rc.globalCompositeOperation = "source-over";
+  const r = Math.max(1, 1.1 * Math.hypot(m.a, m.b)); // the rim's width, in the drawing's own units so it's the same at any size
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; ctx.drawImage(rim, 0, 0, wd, ht, x0 + Math.cos(a) * r, y0 + Math.sin(a) * r, wd, ht); }
+  ctx.drawImage(body, 0, 0, wd, ht, x0, y0, wd, ht);
+  ctx.restore();
+}
 export function drawCat(ctx, cat, x, y, st = {}) {
+  if (st.rim === false) return paintCat(ctx, cat, x, y, st);
+  // room for a hat and tail, more for a crane, a ride, a tumble or a victory pose
+  const big = st.pigeon || st.sits || (st.reactT ?? 99) < 1.2 || st.win || st.pose, S = big ? 40 : 16, U = big ? 60 : 24, D = big ? 20 : 8;
+  rimmed(ctx, [x - S, y - U, x + CAT_W + S, y + CAT_H + D], (c) => paintCat(c, cat, x, y, st));
+}
+function paintCat(ctx, cat, x, y, st = {}) {
   const C = CATS[cat], B = C.body, G = C.gait, t = st.t ?? 0;
   const rt = st.reactT ?? 99, k = st.react;
   const P = poseOf(C, st, t, k, rt);
@@ -333,6 +372,9 @@ export const howFar = (p) => `${Math.min(99, Math.floor(p * 100))}% there`;
 
 // A fish, centred on x, y, nose to the left (the way the cats come from).
 export function drawFish(ctx, x, y, s) {
+  rimmed(ctx, [x - 12 * s, y - 10 * s, x + 16 * s, y + 10 * s], (c) => paintFish(c, x, y, s));
+}
+function paintFish(ctx, x, y, s) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.strokeStyle = OUT; ctx.lineWidth = 1.4;
   poly(ctx, [[5, 0], [12, -6], [12, 6]], "#5fa8d3"); // tail
@@ -494,7 +536,7 @@ export function drawHud(ctx, w, me, camX, viewW, scale, cssW, cssH, banners, now
   for (const o of [...w.runners].sort((a, b) => (a.i === me) - (b.i === me))) { // a little head for each cat, yours on top
     const p = Math.max(0, Math.min(1, (o.done != null ? total : o.x) / total)), px = bx + p * bw, rad = o.i === me ? 12 : 9;
     ctx.save(); ctx.beginPath(); ctx.arc(px, by, rad, 0, Math.PI * 2); ctx.fillStyle = "#2a2150"; ctx.fill(); ctx.clip();
-    const [hx, hy] = headOf(o.cat); ctx.translate(px, by + 2); ctx.scale(rad / 10, rad / 10); drawCat(ctx, o.cat, -CAT_W / 2 - hx, -CAT_H - hy, { phase: 0 });
+    const [hx, hy] = headOf(o.cat); ctx.translate(px, by + 2); ctx.scale(rad / 10, rad / 10); drawCat(ctx, o.cat, -CAT_W / 2 - hx, -CAT_H - hy, { phase: 0, rim: false });
     ctx.restore();
     ctx.beginPath(); ctx.arc(px, by, rad, 0, Math.PI * 2); ctx.lineWidth = o.i === me ? 3 : 1.5; ctx.strokeStyle = o.i === me ? "#fff" : OUT; ctx.stroke();
   }

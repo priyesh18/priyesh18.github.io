@@ -93,6 +93,7 @@
   .tips li span { font-size: 22px; flex: none; }
   .tips b { display: block; }
   .mute.off { opacity: .4; text-decoration: line-through; }
+  .mute .q { font-size: 22px; font-weight: 900; color: var(--ink); } /* a plain ? in ink: the red ❓ emoji was lost on the dark button */
   .mute.inline { position: static; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pad {
@@ -128,12 +129,12 @@
   #medal .star { display: grid; justify-items: center; color: var(--accent); font-size: 34px; line-height: 1; animation: pop .3s ease both; }
   #medal .star small { font-size: 11px; color: var(--ink); }
   #medal .star { width: 84px; text-align: center; } /* the same width whatever the label, so the stars sit evenly */
-  #medal .star.off { color: rgba(255,255,255,.22); }
+  #medal .star.off { color: #9d93c2; } /* solid, so a missed star reads on any race behind it (a 22% white fell to 2:1) */
   #medal .star.off small { color: var(--muted); }
   @keyframes stamp { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } }
   @keyframes pop { from { transform: scale(0); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #medal .stamp, #medal .star { animation: none; } }
-  .record { background: var(--hot); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
+  .record { background: #c8323f; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
 
   .name input, #code { font: inherit; color: var(--ink); background: var(--card); border: 2px solid transparent; border-radius: 12px; padding: 9px 12px; }
   .name input:focus, #code:focus { border-color: var(--accent); outline: none; }
@@ -193,7 +194,7 @@
       <h1 id="logo">Zoom<span>ies</span></h1>
       <form id="keyForm" hidden><input id="key" type="password" autocomplete="off" aria-label="Code" placeholder="code"></form><span class="grow"></span>
       <span class="pill" id="starsPill"></span><span class="pill" id="fishPill"></span>
-      <button class="mute inline" id="howTo" aria-label="How to play">❓</button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button>
+      <button class="mute inline" id="howTo" aria-label="How to play"><b class="q">?</b></button> <button class="mute inline" id="musicMenu" aria-label="Turn music off">🎵</button> <button class="mute inline" id="muteMenu" aria-label="Turn sound off">🔊</button>
     </div>
     <div class="homeMain">
       <div class="me"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><button class="ghost" id="wardrobeBtn">👗 Wardrobe</button></div>
