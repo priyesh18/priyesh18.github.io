@@ -17,7 +17,24 @@ const PID = store.get("zoomies-id") ?? crypto.randomUUID(); // who we are to the
 store.set("zoomies-id", PID);
 const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][n] ?? "th"}`;
 const screens = ["menu", "wardrobe", "lobby", "search", "game", "results"];
-const show = (...ids) => screens.forEach((s) => ($(s).hidden = !ids.includes(s)));
+const show = (...ids) => { screens.forEach((s) => ($(s).hidden = !ids.includes(s))); watchBack(); };
+
+// ---- Back: Android's button or gesture, and Esc on a keyboard. One step back from any screen; on the menu nothing is
+// watched, so the browser or the app does its own thing (the app closes). CloseWatcher rather than history entries:
+// Chrome's Back skips entries added without a tap, so a second Back on the pause screen would have closed the app.
+let watcher = null;
+function watchBack() {
+  if (!window.CloseWatcher) return; // Esc still works (keydown below); Back is the browser's own
+  if (!$("menu").hidden && $("guide").hidden) { watcher?.destroy(); watcher = null; }
+  else if (!watcher) (watcher = new CloseWatcher()).onclose = () => { watcher = null; back(); watchBack(); };
+}
+function back() {
+  if (!$("guide").hidden) return $("closeGuide").click();
+  if (paused()) return resume();
+  if (racing()) return pause();
+  const exits = { results: "toMenu", wardrobe: "closeWardrobe", lobby: "leaveLobby", search: "cancelSearch" };
+  for (const s in exits) if (!$(s).hidden) return $(exits[s]).click();
+}
 
 let catChoice = store.get("zoomies-cat") ?? 0;
 let w = null, me = 0, raf = 0, last = 0, acc = 0, ended = false, banners = [], steps = 0;
@@ -204,24 +221,31 @@ function startSolo() {
 const portrait = matchMedia("(orientation: portrait) and (pointer: coarse)");
 const paused = () => !$("pause").hidden;
 const racing = () => w && !$("game").hidden && $("results").hidden && !ended;
+let invite = null; // a friend's room code, opened mid-race: the pause screen asks before leaving
 function pause() {
-  if (!racing() || paused()) return;
+  if (!racing() || (paused() && !invite)) return;
   jumpHeld = false;
   if (!online) { cancelAnimationFrame(raf); stopMusic(); }
-  $("pauseTitle").textContent = online ? "Leave the race?" : "Paused";
-  $("pauseSub").textContent = online ? "A bot finishes it for you." : "";
-  $("resume").textContent = online ? "Keep racing" : "▶ Resume";
-  $("restart").hidden = !!online;
-  $("quit").textContent = online ? "🚪 Leave race" : "🏠 Main menu";
+  $("pauseTitle").textContent = invite ? "Join your friend's race?" : online ? "Leave the race?" : "Paused";
+  $("pauseSub").textContent = online ? "A bot finishes this one for you." : invite ? "You'll leave this one." : "";
+  $("resume").textContent = online || invite ? "Keep racing" : "▶ Resume";
+  $("restart").hidden = !!(online || invite);
+  $("quit").textContent = invite ? "🐈 Join friend" : online ? "🚪 Leave race" : "🏠 Main menu";
   $("pause").hidden = false;
   $("resume").focus();
 }
 function resume() {
   if (!paused()) return;
+  dropInvite();
   $("pause").hidden = true;
   if (online || !racing()) return;
   if (w.t >= 0) startMusic();
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+}
+function dropInvite() {
+  if (!invite) return;
+  invite = null;
+  history.replaceState(null, "", location.pathname + location.search + (online ? `#room=${online.code}` : "")); // so the same link works again
 }
 const autoPause = () => { if (w && autoPauses(w.net, document.hidden, portrait.matches)) pause(); };
 portrait.addEventListener("change", autoPause);
@@ -405,6 +429,7 @@ function results() {
 
 function showResults() {
   const r = w.runners[me], room = online?.room;
+  dropInvite();
   $("pause").hidden = true;
   const rows = online && room?.slots
     ? room.slots.map((s, i) => ({ i, name: s.bot ? `${CATS[s.cat].name} (bot)` : s.name ?? "?", done: s.done, progress: s.progress, place: s.place }))
@@ -541,7 +566,7 @@ function connect() {
     }
   });
   o.sock.ws.onopen = () => {
-    o.sock.send({ type: "join", id: PID, name: myName(), cat: myCat(), outfit: myOutfit(), ...o.extra });
+    o.sock.send({ type: "join", id: PID, name: o.extra.quick || o.room?.quick ? "" : myName(), cat: myCat(), outfit: myOutfit(), ...o.extra });
     for (let k = 0; k < 5; k++) setTimeout(() => ping(o), k * 150); // a few quick samples to sync the clock
   };
 }
@@ -677,9 +702,8 @@ const press = (el, down, up) => {
 press($("jump"), () => { jumpHeld = jumpTap = true; }, () => { jumpHeld = false; });
 press($("power"), () => { fireTap = true; });
 addEventListener("keydown", (e) => {
-  if (e.code === "Escape" && !$("guide").hidden) return ($("guide").hidden = true);
-  if (e.code === "Escape" && !$("results").hidden) return $("toMenu").click();
-  if (["Escape", "KeyP"].includes(e.code) && !$("game").hidden && $("results").hidden) { e.preventDefault(); return paused() ? resume() : pause(); }
+  if (e.code === "Escape") return window.CloseWatcher ? undefined : back(); // CloseWatcher gets Esc by itself
+  if (e.code === "KeyP" && !$("game").hidden && $("results").hidden) { e.preventDefault(); return paused() ? resume() : pause(); }
   if ($("game").hidden || !$("results").hidden || paused()) return;
   if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); if (!e.repeat) jumpHeld = jumpTap = true; }
   if (["Enter", "KeyX", "ShiftRight", "ArrowRight"].includes(e.code)) { e.preventDefault(); if (!e.repeat) fireTap = true; }
@@ -700,7 +724,8 @@ musicLabel();
 // Phones race fullscreen in landscape: otherwise Android Chrome keeps its status bar as a black strip over the
 // top of the track. Browsers only allow this from a tap, so it rides on the buttons that start or join a race.
 const fullscreen = () => {
-  if (document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
+  // The installed app is fullscreen already; asking again would make the first Back only leave this fullscreen.
+  if (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches || !matchMedia("(pointer: coarse)").matches) return;
   document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
 };
 for (const id of ["play", "quick", "host", "startRace", "again"]) $(id).addEventListener("click", fullscreen);
@@ -740,18 +765,31 @@ $("toMenu").onclick = () => { leaveRoom(); toMenu(); };
 $("pauseBtn").onclick = pause;
 $("resume").onclick = resume;
 $("restart").onclick = startSolo;
-$("quit").onclick = () => { leaveRoom(); toMenu(); };
+$("quit").onclick = () => { const code = invite; invite = null; leaveRoom(); toMenu(); if (code) joinRoom(code); };
 $("howTo").onclick = () => {
   $("tips").replaceChildren(...KINDS.map((k) => powerOf(soloMap(), k)).map(([name, icon, tip]) => { // the menu's map: its reskins
     const li = document.createElement("li"), icn = document.createElement("span"), txt = document.createElement("div"), b = document.createElement("b");
     icn.textContent = icon; b.textContent = name; txt.append(b, tip); li.append(icn, txt);
     return li;
   }));
-  $("guide").hidden = false; $("closeGuide").focus();
+  $("guide").hidden = false; watchBack(); $("closeGuide").focus();
 };
-$("closeGuide").onclick = () => { $("guide").hidden = true; $("howTo").focus(); };
+$("closeGuide").onclick = () => { $("guide").hidden = true; watchBack(); $("howTo").focus(); };
 
-const linked = location.hash.match(/^#room=([A-Z0-9]{4,12})$/i)?.[1];
-if (linked) joinRoom(linked.toUpperCase()); else toMenu();
+// A friend's invite link: at startup, or tapped while the game is already open (only the #room part changes, no reload).
+const linked = () => location.hash.match(/^#room=([A-Z0-9]{4,12})$/i)?.[1].toUpperCase();
+function openInvite() {
+  const code = linked();
+  if (!code || code === online?.code) return;
+  if (!$("game").hidden && $("results").hidden) {
+    if (ended) return setTimeout(openInvite, 300); // just home: let the results come and pay the fish first
+    invite = code;
+    return pause();
+  }
+  cancelSearch(); $("guide").hidden = true;
+  joinRoom(code);
+}
+addEventListener("hashchange", openInvite);
+if (linked()) joinRoom(linked()); else toMenu();
 
 if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js");
