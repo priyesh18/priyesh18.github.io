@@ -6,7 +6,7 @@ const LIVES = { classic: 0, normal: 3, hardcore: 5 };
 const MODE_NAME = { classic: "Classic", normal: "Strikes", hardcore: "Survival" };
 const RACE_HINTS = 3, HINT_PENALTY = 30000;
 const COLORS = ["#22c55e", "#3b82f6", "#f97316", "#d946ef"];
-const RACE_URL = location.hostname === "localhost" ? "ws://localhost:8787" : "wss://sudoku-race.safal-priyesh.workers.dev";
+const RACE_URL = location.hostname === "localhost" ? "ws://localhost:8787" : "wss://sudoku-race.app-priyesh.workers.dev";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
