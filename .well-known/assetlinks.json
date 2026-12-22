@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "me.priyeshpatel.zoomies",
+      "sha256_cert_fingerprints": [
+        "35:FC:69:DD:E9:3C:81:E9:92:E9:E4:88:88:D9:12:48:FB:84:8F:4A:31:EE:44:CD:14:6F:EB:FB:7C:0A:81:48",
+        "A9:72:0E:52:B3:67:73:97:94:8A:31:E7:F7:FB:26:B8:12:C0:E5:8A:D0:2D:34:2E:4F:0F:0C:6C:2F:AD:32:41"
+      ]
+    }
+  }
+]
