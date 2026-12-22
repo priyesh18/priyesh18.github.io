@@ -4,7 +4,7 @@ import { use, applySnap, snap, coast, credit, AIMED, BOX_RESPAWN, DT } from "./s
 
 const local = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname);
 // Locally: cd server && npm install && npm run dev (sudoku's race server uses 8787).
-export const RACE_URL = local ? `ws://${globalThis.location.hostname}:8788` : "wss://zoomies-race.safal-priyesh.workers.dev";
+export const RACE_URL = local ? `ws://${globalThis.location.hostname}:8788` : "wss://zoomies-race.app-priyesh.workers.dev";
 
 export function openSocket(path, onMsg, onClose) {
   const ws = new WebSocket(RACE_URL + path);
