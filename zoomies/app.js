@@ -455,7 +455,7 @@ function showResults() {
   dropInvite();
   $("pause").hidden = true;
   const rows = online && room?.slots
-    ? room.slots.map((s, i) => ({ i, name: s.bot ? `${CATS[s.cat].name} (bot)` : s.name ?? "?", done: s.done, progress: s.progress, place: s.place }))
+    ? room.slots.map((s, i) => ({ i, name: s.bot ? `${CATS[s.cat].name} (bot)` : playerName(s) ?? "?", done: s.done, progress: s.progress, place: s.place }))
     : w.runners.map((o) => ({ i: o.i, name: CATS[o.cat].name, done: o.done, progress: Math.max(0, o.x) / (w.laps * w.W), place: o.place }));
   rows.sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.progress - a.progress);
   const place = online ? room?.slots?.[me]?.place || r.place : r.place;
@@ -659,7 +659,7 @@ function buildRace(st, slot) {
   const world = makeRemote(newWorld(map, st.slots.map((s) => s.cat), st.seed, slot, st.laps), [0, 1, 2, 3].filter((i) => i !== slot));
   world.net = true;
   world.t = raceClock(online.offset, st.startAt, performance.now()) ?? -st.startIn / 1000; // synced: every phone says GO together
-  world.names = st.slots.map((s) => (s.bot ? `${CATS[s.cat].name} 🤖` : s.name));
+  world.names = st.slots.map((s) => (s.bot ? `${CATS[s.cat].name} 🤖` : playerName(s)));
   world.outfits = st.slots.map((s) => s.outfit); // what each player wears (the room keeps only known ids)
   Object.assign(online, { round: st.round, bufs: [[], [], [], []], builtAt: performance.now() });
   startWorld(world, slot);
@@ -673,18 +673,25 @@ function renderLobby(status) {
   const host = room?.host === PID, people = room?.players ?? [], roomMap = mapById(room?.map) ?? MAPS[0];
   const meP = people.find((p) => p.id === PID);
   if (meP && meP.cat !== myCat() && owns(wallet(), CAT_SHOP[meP.cat])) pickCat(meP.cat); // the room gave us another cat
-  const hostName = people.find((p) => p.id === room?.host)?.name ?? "the host";
+  const theHost = people.find((p) => p.id === room?.host), hostName = theHost ? playerName(theHost) : "the host";
   $("lobbyStatus").textContent = status ?? (
     room?.phase === "racing" ? "A race is on. You'll be in the next one." :
     room?.autoStartIn > 0 ? `Racing in ${roomMap.name} in ${Math.ceil(room.autoStartIn / 1000)}s… empty seats get bots.` :
     host ? `Share the code. Start when everyone's in: empty seats get bots.` : `Waiting for ${hostName} to start…`);
   $("people").replaceChildren(...people.map((p) => {
-    const li = document.createElement("li"), who = document.createElement("span"), small = document.createElement("small");
+    const li = document.createElement("li"), who = document.createElement("span"), name = document.createElement("b"), small = document.createElement("small");
     li.className = p.online ? "" : "gone";
-    who.textContent = p.name; // names come from other players: text only
+    name.textContent = playerName(p); // names come from other players: text only
     small.textContent = [p.id === room.host && "host", p.id === PID && "you", !p.online && "left"].filter(Boolean).join(" · ");
-    who.append(small);
-    li.append(catCanvas(p.cat, 60, 40, undefined, p.outfit), who);
+    who.append(name, small);
+    const cat = catCanvas(p.cat, 60, 40, undefined, p.outfit);
+    if (p.id === PID || room.quick) li.append(cat, who); // quick play's names are made up by the server
+    else {
+      const b = document.createElement("button");
+      b.append(cat, who, icon("flag")); b.setAttribute("aria-label", `${playerName(p)}: block or report`);
+      b.onclick = () => openPlayer(p);
+      li.append(b);
+    }
     return li;
   }));
   const taken = new Set(people.filter((p) => p.online && p.id !== PID).map((p) => p.cat));
@@ -696,6 +703,25 @@ function renderLobby(status) {
   $("startRace").textContent = people.filter((p) => p.online).length > 1 ? "Start race" : "Start with bots";
 }
 setInterval(() => { if (online?.room?.autoStartIn > 0 && !$("lobby").hidden) { online.room.autoStartIn -= 1000; renderLobby(); } }, 1000);
+
+// ---- block or report a player. Typed names are the only thing players can write to each other, so blocking hides the
+// name, in every room on this device: they go by their cat's breed instead.
+const blocked = () => store.get("zoomies-blocked") ?? [];
+const playerName = (p) => (blocked().includes(p.id) ? CATS[p.cat].name : p.name);
+function openPlayer(p) {
+  const on = blocked().includes(p.id), setBlocked = (yes) => {
+    store.set("zoomies-blocked", [...blocked().filter((id) => id !== p.id), ...(yes ? [p.id] : [])]);
+    if (!$("lobby").hidden) renderLobby();
+  };
+  $("playerName").textContent = playerName(p);
+  $("blockBtn").textContent = on ? "Unblock" : "Block";
+  $("blockBtn").onclick = () => { setBlocked(!on); $("player").close(); };
+  $("reportBtn").href = `mailto:app.priyesh@gmail.com?subject=${encodeURIComponent("Zoomies: report a player")}&body=${encodeURIComponent(
+    `Name: ${p.name}\nPlayer: ${p.id}\nRoom: ${online?.code}\n\nWhat's wrong with it? `)}`;
+  $("reportBtn").onclick = () => { setBlocked(true); $("player").close(); };
+  $("player").showModal();
+}
+$("closePlayer").onclick = () => $("player").close();
 
 // ---- quick play: wait in the queue, then go to the room it puts us in
 function quickPlay() {

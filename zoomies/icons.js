@@ -47,6 +47,7 @@ const GLYPHS = {
   play: `<path d="M7 4.500v15L19.500 12z" fill="currentColor"/>`,
   restart: `<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.200h-4.200"/>`,
   home: `<path d="M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5.500h4V20"/>`,
+  flag: `<path d="M6 21V4M6 4.500c4-2.500 7 2.500 12 0v8.500c-5 2.500-8-2.500-12 0"/>`,
   leave: `<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>`,
 };
 export const ICONS = [...Object.keys(PICTURES), ...Object.keys(GLYPHS)];

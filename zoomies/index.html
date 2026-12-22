@@ -155,6 +155,14 @@
   .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .people li { background: var(--card); border-radius: 14px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
   .people li.gone { opacity: .45; }
+  .people li:has(button) { padding: 0; }
+  .people b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .people button { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 100%; min-height: 44px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-radius: 14px; }
+  .people button:focus-visible { outline: 3px solid var(--accent); }
+  .people button svg { position: absolute; top: 6px; right: 7px; width: 15px; height: 15px; color: var(--muted); }
+  dialog { max-width: 440px; border: 0; border-radius: 18px; padding: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 8px 40px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(28, 20, 56, .82); }
+  dialog h1 { font-size: 26px; overflow-wrap: anywhere; } dialog .sub { margin: 8px 0 16px; } dialog a.big { text-decoration: none; }
   .people canvas { width: 60px; height: 40px; flex: none; }
   .people small { display: block; color: var(--muted); font-weight: 400; }
   .cats.small { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -228,7 +236,7 @@
   <div class="ward">
     <div class="top"><button class="mute inline" id="closeWardrobe" aria-label="Back"><i data-icon="back"></i></button><h1>Ward<span>robe</span></h1><span class="grow"></span><span class="pill" id="wardFish"></span></div>
     <div class="wardMain">
-      <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label></div>
+      <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label><a class="best" href="privacy.html#names">Name rules</a></div>
       <div class="shop">
         <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cats"><i data-icon="cat"></i> Cats</button><button data-tab="hats"><i data-icon="hat"></i> Hats</button><button data-tab="collars"><i data-icon="collar"></i> Collars</button></div>
         <div class="items" id="cats" role="group" aria-label="Cats, hats and collars"></div>
@@ -261,6 +269,12 @@
     <div class="row"><button class="big" id="startRace">Start race</button></div>
   </div>
 </section>
+
+<dialog id="player" aria-labelledby="playerName">
+  <h1 id="playerName"></h1>
+  <p class="sub">Block hides this player's typed name on this phone. Report also emails it to us, at app.priyesh@gmail.com.</p>
+  <div class="row"><button class="big" id="blockBtn">Block</button><a class="big alt" id="reportBtn">Report</a><button class="ghost" id="closePlayer">Cancel</button></div>
+</dialog>
 
 <section id="search" hidden aria-label="Quick play">
   <div class="panel" style="text-align:center; justify-items:center">
