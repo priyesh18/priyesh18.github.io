@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#2a2150">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
+<meta name="version" content="cdc8f3310708"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -31,6 +32,19 @@
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg);
   }
+  /* the loading screen: all here, so it's up before any script (loading.js only wakes the cat) */
+  #loading { position: fixed; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; overflow: hidden; background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg); }
+  #loading b { font-size: 46px; line-height: 1; letter-spacing: -.02em; } #loading b span { color: var(--accent); }
+  #loading p { margin: 0 24px; max-width: 34em; min-height: 1.35em; }
+  .nap { position: relative; width: 100vw; height: 135px; border-bottom: 3px solid #ffffff2e; }
+  .nap img { position: absolute; left: calc(50% - 135px); top: 0; width: 270px; height: 135px; transform-origin: 50% 100%; animation: breathe 2.4s ease-in-out infinite; }
+  .nap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nap i { position: absolute; left: calc(50% + 58px); top: 40px; font-weight: 800; color: var(--muted); opacity: 0; animation: zzz 2.4s ease-out -.5s infinite; } .nap i + i { animation-delay: -1.3s; } .nap i + i + i { animation-delay: -2.1s; }
+  .awake .nap img, .awake .nap i { display: none; }
+  @keyframes breathe { 50% { transform: scaleY(1.04); } }
+  @keyframes zzz { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -34px) scale(1.7); } }
+  @media (prefers-reduced-motion: reduce) { .nap img, .nap i { animation: none; } .nap i:first-of-type { opacity: 1; } }
+
   #results, #pause, #guide { z-index: 2; }
   #results, #pause { background: rgba(28, 20, 56, .82); backdrop-filter: blur(4px); }
   .panel { width: min(760px, 100%); display: grid; gap: 12px; }
@@ -209,6 +223,33 @@
 </style>
 </head>
 <body>
+<div id="loading" role="status">
+  <b>Zoom<span>ies</span></b>
+  <div class="nap" aria-hidden="true"><img src="nap.png" alt=""><i>z</i><i>z</i><i>z</i><canvas id="wakeCat"></canvas></div>
+  <p id="loadTip"></p>
+  <button class="big" id="reloadBtn" hidden onclick="location.reload()">Try again</button>
+</div>
+<script>
+  // Before the game's own scripts: a tip to read, and a way out if they never arrive.
+  const loadTips = [
+    "? boxes give better power-ups the further back you are.",
+    "Stars unlock cities for free. Fish can buy them early.",
+    "Your first race of the day pays double fish.",
+    "Hit by the laser? Mash JUMP to shake it off.",
+    "Catch every fish in one lap for the Fish hunter star.",
+    "Land 2 power-ups a lap for the Troublemaker star.",
+    "Go 35 seconds without a hit for the Untouchable star.",
+    "Fell in a gap? You bounce back out, but it costs time.",
+  ];
+  document.getElementById("loading").dataset.at = performance.now();
+  document.getElementById("loadTip").textContent = "Tip: " + loadTips[Math.floor(Math.random() * loadTips.length)];
+  function slowLoad(why) {
+    if (!document.getElementById("loading")) return;
+    document.getElementById("loadTip").textContent = why + " Check your connection and try again.";
+    document.getElementById("reloadBtn").hidden = false;
+  }
+  setTimeout(slowLoad, 15000, "This is taking a while.");
+</script>
 <section id="menu" aria-label="Main menu">
   <div class="home">
     <div class="top">
@@ -324,6 +365,6 @@
   <p class="sub" id="lockTip">Screen not turning? Turn on Auto-rotate in your phone's quick settings.</p>
   <p class="sub" id="installTip" hidden><b>Play full screen:</b> tap Share, then Add to Home Screen, and open Zoomies from there.</p></div></div>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js" onerror="slowLoad('The game didn\'t load.')"></script>
 </body>
 </html>

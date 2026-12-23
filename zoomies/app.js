@@ -7,6 +7,7 @@ import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, still
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
 import { icon } from "./icons.js";
+import { wake } from "./loading.js";
 import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs, rejoin } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +102,24 @@ const pickCat = (i) => { catChoice = i; store.set("zoomies-cat", i); };
 const myCat = () => catFor(wallet(), catChoice);
 const myOutfit = () => cleanOutfit(wallet().worn);
 
+// ---- always the newest version: a game left open, or resumed after days, reloads itself from the menu when the site has a
+// newer one (tools/stamp.mjs writes both versions). Never in a race, on the results, in a room or while typing.
+const VERSION = document.querySelector("meta[name=version]").content; // "dev" when not published
+let newest = VERSION, checkedAt = -Infinity;
+async function update() {
+  if (VERSION === "dev") return;
+  if (newest === VERSION && performance.now() - checkedAt > 10000) {
+    checkedAt = performance.now();
+    try { const { v } = await (await fetch("version.json", { cache: "no-store" })).json(); if (typeof v === "string") newest = v; } catch {} // offline: play on
+  }
+  if (newest === VERSION || online || $("menu").hidden || !$("guide").hidden || document.activeElement?.matches("input")) return;
+  // The site can still serve the old files for a moment after a release: one try each 10 minutes, never a loop.
+  const tried = store.get("zoomies-update");
+  if (tried?.v === newest && Math.abs(Date.now() - tried.at) < 600000) return;
+  store.set("zoomies-update", { v: newest, at: Date.now() });
+  location.reload();
+}
+
 // Quick play's city is everyone's, one an hour: the button says which.
 const quickCity = () => { const m = quickMap(Date.now()); iconText($("quickCity"), m.id, `${m.name} this hour`); };
 setInterval(quickCity, 5000);
@@ -132,6 +151,7 @@ function toMenu(error = "") {
   $("menuErr").textContent = error;
   quickCity();
   lapButtons($("laps"), soloLaps(), true, (n) => { store.set("zoomies-laps", n); toMenu(); });
+  update();
 }
 
 // A city on the home screen: a slice of its track, its name, and while locked, the stars or fish it needs,
@@ -768,7 +788,7 @@ addEventListener("keydown", (e) => {
   if (["Enter", "KeyX", "ShiftRight", "ArrowRight"].includes(e.code)) { e.preventDefault(); if (!e.repeat) fireTap = true; }
 });
 addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) jumpHeld = false; });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) last = performance.now(); autoPause(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = performance.now(); update(); } autoPause(); });
 
 // sound can only start from a tap or key press
 addEventListener("pointerdown", unlock, true);
@@ -850,5 +870,7 @@ function openInvite() {
 }
 addEventListener("hashchange", openInvite);
 if (linked()) joinRoom(linked()); else toMenu();
+wake(reduceMotion.matches);
+update(); // toMenu checks too, but an invite link doesn't go there
 
 if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js");
