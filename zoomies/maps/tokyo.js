@@ -333,6 +333,7 @@ export const TOKYO = {
   blurb: "Shibuya, the Shinkansen and Tokyo Tower",
   cover: "tower", // the landmark the home screen shows
   stars: 15,
+  fish: 750,
   powers: {
     milk: ["Ramen", "🍜", "A 2 s trail of spilled ramen broth that slows the cats behind."],
     sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings, then rams the cat just ahead."],

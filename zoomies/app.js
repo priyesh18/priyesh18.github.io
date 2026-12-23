@@ -1,6 +1,6 @@
 import { ROWS } from "./tracks.js";
 import { MAPS, mapById, quickMap } from "./maps/index.js";
-import { load, settle, isUnlocked, dailyReady, dayOf, tryMaster, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
+import { load, settle, isUnlocked, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
 import { HATS, COLLARS, cleanOutfit } from "./outfits.js";
 import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
@@ -91,7 +91,7 @@ function choiceButtons(el, label, items, selected, onPick) {
 }
 const lapButtons = (el, selected, enabled, onPick) =>
   choiceButtons(el, "Laps", Array.from({ length: MAX_LAPS - MIN_LAPS + 1 }, (_, k) => [MIN_LAPS + k, MIN_LAPS + k, `${MIN_LAPS + k} laps`, enabled]), selected, onPick);
-// Stars collected unlock cities; fish buy outfits. Both live in this device's wallet (rewards.js).
+// Stars collected unlock cities; fish buy outfits, or a city early. Both live in this device's wallet (rewards.js).
 const wallet = () => load(store.get("zoomies-wallet"), store.get("zoomies-best"));
 const unlocked = (map) => isUnlocked(wallet(), map);
 const soloLaps = () => { const n = store.get("zoomies-laps"); return Number.isInteger(n) && n >= MIN_LAPS && n <= MAX_LAPS ? n : LAPS; };
@@ -134,11 +134,13 @@ function toMenu(error = "") {
   lapButtons($("laps"), soloLaps(), true, (n) => { store.set("zoomies-laps", n); toMenu(); });
 }
 
-// A city on the home screen: a slice of its track, its name, and while locked, how many stars it needs.
+// A city on the home screen: a slice of its track, its name, and while locked, the stars or fish it needs,
+// with a button to buy it once there are enough fish.
 function mapCard(m, on, stars, open) {
-  const b = document.createElement("button"), cv = document.createElement("canvas"), foot = document.createElement("span");
-  b.className = open ? "map" : "map locked"; b.setAttribute("aria-pressed", on);
-  b.setAttribute("aria-label", open ? `Race in ${m.name}` : `${m.name}, locked: ${stars} of ${m.stars} stars`);
+  const b = document.createElement(open ? "button" : "div"), cv = document.createElement("canvas"), foot = document.createElement("span");
+  b.className = open ? "map" : "map locked";
+  if (open) b.setAttribute("aria-pressed", on); else b.setAttribute("role", "group");
+  b.setAttribute("aria-label", open ? `Race in ${m.name}` : `${m.name}, locked: ${stars} of ${m.stars} stars, or ${m.fish} fish`);
   const dpr = devicePixelRatio || 1; cv.width = 300 * dpr; cv.height = 150 * dpr;
   drawMapThumb(cv.getContext("2d"), m, cv.width, cv.height);
   foot.className = "label";
@@ -146,16 +148,22 @@ function mapCard(m, on, stars, open) {
   iconText(name, m.id, m.name); small.textContent = m.blurb;
   foot.append(name, small);
   b.append(cv, foot);
-  if (!open) {
-    const lock = document.createElement("span");
-    lock.className = "lock";
-    lock.innerHTML = `<span><i data-icon="lock"></i><i data-icon="star"></i> ${stars} / ${m.stars}<span class="bar"><i style="width:${(stars / m.stars) * 100}%"></i></span></span>`;
-    fillIcons(lock); b.append(lock);
+  if (open) { b.onclick = () => { store.set("zoomies-map", m.id); toMenu(); }; return b; }
+  const lock = document.createElement("span"), item = cityItem(m), rich = wallet().fish >= item.price;
+  lock.className = "lock";
+  lock.innerHTML = `<span>${rich ? "" : '<i data-icon="lock"></i>'}<span class="cost"><i data-icon="star"></i> ${stars} / ${m.stars}${rich ? "" : ` <small>or</small> <i data-icon="fish"></i> ${m.fish}`}</span><span class="bar"><i style="width:${(stars / m.stars) * 100}%"></i></span></span>`;
+  fillIcons(lock); b.append(lock);
+  if (rich) { // only this button spends the fish, not the rest of the tile
+    const buyIt = document.createElement("button");
+    buyIt.className = "act buy"; buyIt.append("Unlock ", icon("fish"), ` ${item.price}`);
+    buyIt.setAttribute("aria-label", `Unlock ${m.name} for ${item.price} fish`);
+    buyIt.onclick = () => {
+      const w2 = buy(wallet(), item);
+      if (w2) { store.set("zoomies-wallet", w2); store.set("zoomies-map", m.id); sfx("ding"); }
+      toMenu();
+    };
+    lock.firstElementChild.append(buyIt);
   }
-  b.onclick = () => {
-    if (!open) return ($("menuErr").textContent = `Collect ${m.stars} stars to unlock ${m.name}: you have ${stars}. Win stars in any race.`);
-    store.set("zoomies-map", m.id); toMenu();
-  };
   return b;
 }
 

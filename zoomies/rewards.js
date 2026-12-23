@@ -1,6 +1,6 @@
 // Rewards, kept on this device in the wallet (localStorage "zoomies-wallet"). Pure: no DOM, no storage, so it's tested.
 //   wallet = { fish, stars, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { hat, collar } }
-// Stars collected (all races, every star) unlock cities; fish buy cats and outfits (outfits.js) in the Wardrobe.
+// Stars collected (all races, every star) unlock cities; fish buy cats and outfits (outfits.js) in the Wardrobe, or a city early.
 export const PLACE_FISH = [30, 20, 15, 10], STAR_FISH = 10;
 export const MASTER_FISH = 9999; // what the master key raised the fish to before rounds (master: true)
 // Raising this turns the master key off on every phone that has it on (load). Only when the owner asks for a reset,
@@ -34,7 +34,9 @@ export function load(stored, oldBest) {
   return w;
 }
 
-export const isUnlocked = (wallet, map) => !!wallet.master || wallet.stars >= map.stars;
+// A city as a shop item, for buying it with fish before you have its stars.
+export const cityItem = (map) => ({ id: `city-${map.id}`, kind: "city", price: map.fish });
+export const isUnlocked = (wallet, map) => !!wallet.master || wallet.stars >= map.stars || wallet.owned.includes(cityItem(map).id);
 // Is today's first race (×2) still to come?
 export const dailyReady = (wallet, day) => wallet.day !== day;
 

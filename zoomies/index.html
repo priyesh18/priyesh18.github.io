@@ -79,6 +79,9 @@
   .items .cat.own { cursor: pointer; }
   .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+  .map .lock .cost { white-space: nowrap; font-size: clamp(12px, 1.9vw, 15px); } .map .lock .act { margin-top: 8px; padding: 7px 10px; font-size: 14px; }
+  /* a message takes the place of your best: a line of its own made the smallest phones scroll */
+  #menuErr { color: #ffb0a6; flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; } #menuErr:not(:empty) ~ #best, #menuErr:not(:empty) ~ .grow { display: none; }
   .act.buy { background: var(--accent); color: #2a1a00; }
   .act:disabled { opacity: .75; cursor: default; }
   .bar { width: 90px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin: 4px auto 0; } .bar i { display: block; height: 100%; background: var(--accent); }
@@ -218,7 +221,7 @@
       <button class="me" id="wardrobeBtn"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><span class="ghost"><i data-icon="hanger"></i> Wardrobe</span></button>
       <div class="maps" id="maps" role="group" aria-label="Pick a city"></div>
     </div>
-    <div class="row" style="justify-content:space-between"><span class="best" id="best"></span><span class="grow"></span><a class="best" href="privacy.html">Privacy</a><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
+    <div class="row" style="justify-content:space-between"><p class="err" id="menuErr" role="alert"></p><span class="best" id="best"></span><span class="grow"></span><a class="best" href="privacy.html">Privacy</a><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
     <div class="row playRow">
       <button class="big alt" id="play"><i data-icon="bot"></i> Solo vs bots</button>
       <button class="big" id="quick"><i data-icon="bolt"></i> Quick play<small id="quickCity"></small></button>
@@ -228,7 +231,6 @@
         <button class="ghost">Join</button>
       </form>
     </div>
-    <p class="err" id="menuErr" role="alert"></p>
   </div>
 </section>
 
@@ -299,7 +301,7 @@
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
     <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1></div>
-    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Stars unlock cities:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every fish in a lap · Untouchable, 35 s without a hit.</p>
+    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits and cities. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Stars unlock cities for free:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every fish in a lap · Untouchable, 35 s without a hit.</p>
     <ul class="tips" id="tips"></ul>
   </div>
 </section>

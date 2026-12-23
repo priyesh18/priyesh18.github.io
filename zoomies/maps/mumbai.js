@@ -313,6 +313,7 @@ export const MUMBAI = {
   blurb: "chawl rooftops, local trains and the Sea Link",
   cover: "sealink", // the landmark the home screen shows
   stars: 6,
+  fish: 300,
   powers: {
     sits: ["Auto-rickshaw", "🛺", "Hop in an auto: it honks, then rams the cat just ahead."],
     milk: ["Chai", "☕", "A 2 s trail of spilled chai that slows the cats behind."],

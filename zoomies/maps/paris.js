@@ -209,6 +209,7 @@ export const PARIS = {
   blurb: "rooftops, awnings and the Eiffel Tower",
   cover: "eiffel", // the landmark the home screen shows
   stars: 0, // stars collected to unlock it
+  fish: 0, // or the fish that buy it, a slower way than the stars
   powers: {}, // reskins: { kind: [name, icon, tip] }
   theme: {
     sky(ctx, w, camX, viewW, viewTop, viewH) {
