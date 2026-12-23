@@ -1,8 +1,11 @@
 // Rewards, kept on this device in the wallet (localStorage "zoomies-wallet"). Pure: no DOM, no storage, so it's tested.
-//   wallet = { fish, stars, day, streak, master, best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { hat, collar } }
+//   wallet = { fish, stars, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { hat, collar } }
 // Stars collected (all races, every star) unlock cities; fish buy cats and outfits (outfits.js) in the Wardrobe.
 export const PLACE_FISH = [30, 20, 15, 10], STAR_FISH = 10;
-export const MASTER_FISH = 9999;
+export const MASTER_FISH = 9999; // what the master key raised the fish to before rounds (master: true)
+// Raising this turns the master key off on every phone that has it on (load). Only when the owner asks for a reset,
+// never as part of an ordinary release. The code still works afterwards, unless MASTER changes too.
+export const MASTER_ROUND = 1;
 // SHA-256 of the master key code (tap the logo 7 times). The code itself is never in the repo.
 export const MASTER = "76d38b06ca626da4324d1f7174fc288b7d5eb55a85320b289378d1f910639038";
 
@@ -20,7 +23,8 @@ export const CAT_SHOP = CAT_PRICES.map((price, i) => ({ id: `cat${i}`, kind: "ca
 export function load(stored, oldBest) {
   if (stored && typeof stored === "object") {
     const owned = Array.isArray(stored.owned) ? stored.owned.filter((id) => typeof id === "string") : [];
-    return { ...fresh(), ...stored, best: stored.best ?? {}, owned, worn: { hat: stored.worn?.hat ?? null, collar: stored.worn?.collar ?? null } };
+    const w = { ...fresh(), ...stored, best: stored.best ?? {}, owned, worn: { hat: stored.worn?.hat ?? null, collar: stored.worn?.collar ?? null } };
+    return w.master && w.master !== MASTER_ROUND ? lock(w) : w;
   }
   const w = fresh();
   if (oldBest?.race) {
@@ -30,7 +34,7 @@ export function load(stored, oldBest) {
   return w;
 }
 
-export const isUnlocked = (wallet, map) => wallet.master || wallet.stars >= map.stars;
+export const isUnlocked = (wallet, map) => !!wallet.master || wallet.stars >= map.stars;
 // Is today's first race (×2) still to come?
 export const dailyReady = (wallet, day) => wallet.day !== day;
 
@@ -69,11 +73,21 @@ export function settle(wallet, race, day, maps) {
   };
 }
 
-// The master key: everything open and fish to spend, on this device. hash is for tests.
+// The master key off: only what was raced for or bought is left. Before rounds it raised the fish without keeping the
+// old count, so only the fish won since can be told apart.
+const lock = (wallet) => {
+  const kept = (id) => (wallet.owned.includes(id) ? id : null);
+  return {
+    ...wallet, master: false, fish: wallet.master === true ? Math.max(0, wallet.fish - MASTER_FISH) : wallet.fish,
+    worn: { hat: kept(wallet.worn.hat), collar: kept(wallet.worn.collar) },
+  };
+};
+
+// The master key: everything open on this device; the same code again turns it off. hash is for tests.
 export async function tryMaster(wallet, code, hash = MASTER) {
   for (const c of new Set([code, code.trim()])) {
     const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c)));
-    if ([...bytes].map((b) => b.toString(16).padStart(2, "0")).join("") === hash) return { ...wallet, master: true, fish: Math.max(wallet.fish, MASTER_FISH) };
+    if ([...bytes].map((b) => b.toString(16).padStart(2, "0")).join("") === hash) return wallet.master ? lock(wallet) : { ...wallet, master: MASTER_ROUND };
   }
   return null;
 }

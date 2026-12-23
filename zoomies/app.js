@@ -794,7 +794,7 @@ $("name").onchange = () => { const n = $("name").value.trim().slice(0, 16); stor
 $("startRace").onclick = () => online?.sock.send({ type: "start" });
 $("wardrobeBtn").onclick = openWardrobe;
 for (const b of $("wardTabs").children) b.onclick = () => { wardTab = b.dataset.tab; openWardrobe(); };
-// The master key: tap the logo 7 times for a code box. The code is checked against a hash (rewards.js).
+// The master key: tap the logo 7 times for a code box; the same again turns it off. The code is checked against a hash (rewards.js).
 let logoTaps = [];
 $("logo").onclick = () => {
   logoTaps = [...logoTaps.filter((t) => Date.now() - t < 4000), Date.now()];
@@ -802,10 +802,10 @@ $("logo").onclick = () => {
 };
 $("keyForm").onsubmit = async (e) => {
   e.preventDefault();
-  const opened = await tryMaster(wallet(), $("key").value);
+  const changed = await tryMaster(wallet(), $("key").value);
   $("key").value = ""; $("keyForm").hidden = true;
-  if (opened) store.set("zoomies-wallet", opened);
-  toMenu(opened ? "🔑 Everything's open on this phone." : "That's not it.");
+  if (changed) store.set("zoomies-wallet", changed);
+  toMenu(!changed ? "That's not it." : changed.master ? "🔑 Everything's open on this phone." : "");
 };
 $("closeWardrobe").onclick = () => toMenu();
 $("leaveLobby").onclick = () => { leaveRoom(); toMenu(); };
