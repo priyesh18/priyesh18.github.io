@@ -61,7 +61,7 @@ export function newWorld(track, cats, seed = 1, player = 0, laps = LAPS) {
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
-      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, landed: [], uses: 0, hitAt: 0, untouched: false, fishLap: false,
+      pigeon: 0, pigeonExtra: 0, laserTaps: 0, sitsTarget: null, dead: 0, runVx: 0, lap: 0, lapStart: 0, laps: [], done: null, place: 0, landed: [], uses: 0, fishLap: false,
       onZip: false, mem: {}, remote: false, claiming: 0, fish: 0, ate: [], ...Object.fromEntries(TIMERS.map((k) => [k, 0])),
     })),
   };
@@ -107,12 +107,12 @@ export function roll(w, r) {
 
 // ---- end of race: a medal for the place (1st gold, 2nd silver, 3rd bronze, 4th none) and three stars.
 export const medal = (place) => ["gold", "silver", "bronze"][place - 1] ?? null;
-// The race's three stars: Troublemaker (2 of your power-ups land per lap raced: one use counts once, however many
-// cats it caught; bots, who fire everything at once, reach it ~60% of races), Fish hunter (every fish on one lap),
-// Untouchable (UNTOUCHED seconds in a row without being hit).
-export const ATTACKS_A_LAP = 2, UNTOUCHED = 35;
-export const STARS = [["Troublemaker", "2 attacks land a lap"], ["Fish hunter", "every fish in a lap"], ["Untouchable", `${UNTOUCHED} s without a hit`]];
-export const stars = (r, laps = LAPS) => [r.landed.length >= ATTACKS_A_LAP * laps, r.fishLap, r.untouched];
+// The race's three stars: Winner (1st), Troublemaker (ATTACKS_A_LAP of your power-ups land per lap raced: one use counts
+// once, however many cats it caught), Fish hunter (FISH_A_LAP fish on one lap).
+export const ATTACKS_A_LAP = 1, FISH_A_LAP = 6;
+export const STARS = [["Winner", "finish 1st"], ["Troublemaker", `${ATTACKS_A_LAP} attack lands a lap`], ["Fish hunter", `${FISH_A_LAP} fish in a lap`]];
+// place: online the server's, since this phone can't tell who crossed the line first.
+export const stars = (r, laps, place) => [place === 1, r.landed.length >= ATTACKS_A_LAP * laps, r.fishLap];
 
 // Applies an attack unless the cat is shielded or just got hit. Returns whether it landed.
 // by: the cat whose power-up did it, credited with the hit (for the stars); hitting yourself earns nothing.
@@ -129,7 +129,7 @@ export function hit(w, r, kind, by = null, use = null) {
     case "slow": r.slow = EFFECT.slow; break;
     case "laser": Object.assign(r, { laser: EFFECT.laser, laserTaps: 0 }); break;
   }
-  r.immune = 0.6; r.hitAt = w.t;
+  r.immune = 0.6;
   ev(w, { type: "hit", i: r.i, kind, by, use });
   if (by != null && by !== r.i && w.runners[by]) credit(w.runners[by], use);
   return true;
@@ -368,15 +368,14 @@ function contacts(w) {
   }
 }
 
-// A lap's end: was it a lap with every fish?
+// A lap's end: did it have enough fish for Fish hunter?
 function lapDone(w, r) {
-  if (w.fish.length && w.fish.every((_, k) => r.ate.includes(k))) r.fishLap = true;
+  if (r.ate.length >= FISH_A_LAP) r.fishLap = true;
   r.ate = [];
 }
 
 function laps(w, r) {
   if (r.done != null) return;
-  if (w.t - r.hitAt >= UNTOUCHED) r.untouched = true;
   const lap = Math.floor(r.x / w.W);
   if (lap > r.lap) { lapDone(w, r); r.laps.push(w.t - r.lapStart); r.lapStart = w.t; r.lap = lap; }
   if (r.x >= w.laps * w.W) { r.done = w.t; r.place = ++w.finished; ev(w, { type: "finish", i: r.i }); }

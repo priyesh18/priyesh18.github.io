@@ -177,12 +177,11 @@ export function traceMsgs(bufs, net = null) {
 }
 
 // (Re)joined mid-race: pick our cat up where the room has it. fresh: the page was just loaded, so take the room's clock too.
-// Nobody knows when we were last hit meanwhile, so the count to Untouchable starts again.
 export function rejoin(w, me, msg, fresh) {
   const r = w.runners[me];
   applySnap(r, msg.snaps[me]); r.px = r.x; r.py = r.y;
   if (fresh) Object.assign(w, { t: msg.t, twist: msg.twist });
-  r.held = msg.held; r.hitAt = w.t;
+  r.held = msg.held;
 }
 
 // The server's standings: who's home, in what place.

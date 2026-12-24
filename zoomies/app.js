@@ -1,6 +1,6 @@
 import { ROWS } from "./tracks.js";
 import { MAPS, mapById, quickMap } from "./maps/index.js";
-import { load, settle, isUnlocked, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
+import { load, settle, isUnlocked, bestStars, allStars, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
 import { HATS, COLLARS, cleanOutfit } from "./outfits.js";
 import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
@@ -98,7 +98,7 @@ function choiceButtons(el, label, items, selected, onPick) {
 }
 const lapButtons = (el, selected, enabled, onPick) =>
   choiceButtons(el, "Laps", Array.from({ length: MAX_LAPS - MIN_LAPS + 1 }, (_, k) => [MIN_LAPS + k, MIN_LAPS + k, `${MIN_LAPS + k} laps`, enabled]), selected, onPick);
-// Stars collected unlock cities; fish buy outfits, or a city early. Both live in this device's wallet (rewards.js).
+// Each city's best stars add up to unlock the next; fish buy outfits, or a city early. Both live in this device's wallet (rewards.js).
 const wallet = () => load(store.get("zoomies-wallet"), store.get("zoomies-best"));
 const unlocked = (map) => isUnlocked(wallet(), map);
 const soloLaps = () => { const n = store.get("zoomies-laps"); return Number.isInteger(n) && n >= MIN_LAPS && n <= MAX_LAPS ? n : LAPS; };
@@ -136,14 +136,14 @@ function toMenu(error = "") {
   $("pause").hidden = $("netBadge").hidden = true;
   setJump("");
   show("menu");
-  const wal = wallet(), stars = wal.stars;
-  iconText($("starsPill"), "star", stars); $("starsPill").setAttribute("aria-label", `${stars} stars collected`);
+  const wal = wallet(), stars = allStars(wal);
+  iconText($("starsPill"), "star", stars); $("starsPill").setAttribute("aria-label", `${stars} of ${MAPS.length * 3} stars`);
   iconText($("fishPill"), "fish", wal.fish); $("fishPill").setAttribute("aria-label", `${wal.fish} fish`);
   const cat = myCat();
   drawMe($("meCat"), cat, 120, 80);
   $("meName").textContent = store.get("zoomies-name") || "Cat"; $("meBreed").textContent = CATS[cat].name;
   const chosen = soloMap();
-  $("maps").replaceChildren(...MAPS.map((m) => mapCard(m, m === chosen, stars, isUnlocked(wal, m))));
+  $("maps").replaceChildren(...MAPS.map((m) => mapCard(m, m === chosen, stars, isUnlocked(wal, m), bestStars(wal, m.id))));
   showPicked($("maps"));
   const b = wal.best[chosen.id]?.[soloLaps()]; // this city at this many laps
   const best = [], daily = dailyReady(wal, dayOf()) ? ["fish", "×2 on today's first race"] : wal.streak > 1 ? ["flame", `${wal.streak} days in a row`] : null;
@@ -172,19 +172,23 @@ function mapThumb(m) {
   return cv;
 }
 
-// A city on the home screen: a slice of its track, its name, and while locked, the stars or fish it needs,
+// A city on the home screen: a slice of its track, its name, its best race's stars, and while locked, the stars or fish it needs,
 // with a button to buy it once there are enough fish.
-function mapCard(m, on, stars, open) {
+function mapCard(m, on, stars, open, won) {
   const b = document.createElement(open ? "button" : "div"), cv = thumbs[m.id] ??= mapThumb(m), foot = document.createElement("span");
   b.className = open ? "map" : "map locked";
   if (open) b.setAttribute("aria-pressed", on); else b.setAttribute("role", "group");
-  b.setAttribute("aria-label", open ? `Race in ${m.name}` : `${m.name}, locked: ${stars} of ${m.stars} stars, or ${m.fish} fish`);
+  b.setAttribute("aria-label", open ? `Race in ${m.name}, ${won} of 3 stars` : `${m.name}, locked: ${stars} of ${m.stars} stars, or ${m.fish} fish`);
   foot.className = "label";
   const name = document.createElement("b"), small = document.createElement("small");
   iconText(name, m.id, m.name); small.textContent = m.blurb;
   foot.append(name, small);
   b.append(cv, foot);
-  if (open) { b.onclick = () => { store.set("zoomies-map", m.id); toMenu(); }; return b; }
+  if (open) {
+    const row = document.createElement("span"); row.className = "won";
+    row.append(...[0, 1, 2].map((k) => icon(k < won ? "star" : "starOff"))); b.append(row);
+    b.onclick = () => { store.set("zoomies-map", m.id); toMenu(); }; return b;
+  }
   const lock = document.createElement("span"), item = cityItem(m), rich = wallet().fish >= item.price;
   lock.className = "lock";
   lock.innerHTML = `<span>${rich ? "" : '<i data-icon="lock"></i>'}<span class="cost"><i data-icon="star"></i> ${stars} / ${m.stars}${rich ? "" : ` <small>or</small> <i data-icon="fish"></i> ${m.fish}`}</span><span class="bar"><i style="width:${(stars / m.stars) * 100}%"></i></span></span>`;
@@ -482,7 +486,7 @@ function results() {
   if (r.done != null && !r.saved && place) { // the wallet is this device's, solo or online
     r.saved = true;
     r.medal = medal(place);
-    r.stars = stars(r, w.laps);
+    r.stars = stars(r, w.laps, place);
     const race = { map: w.track.id, laps: w.laps, place, stars: r.stars.filter(Boolean).length, fish: r.fish, time: r.done, lap: Math.min(...r.laps), medal: MEDALS[r.medal]?.rank ?? 0 };
     r.reward = settle(wallet(), race, dayOf(), MAPS);
     store.set("zoomies-wallet", r.reward.wallet);

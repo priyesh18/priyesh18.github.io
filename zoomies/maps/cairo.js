@@ -387,8 +387,8 @@ export const CAIRO = {
   blurb: "the Nile, Khan el-Khalili and the pyramids",
   cover: "giza", // the landmark the home screen shows
   twist: "🌬️ Dust is blowing in from the desert!", // what the race says when lap 2 begins
-  stars: 55,
-  fish: 2750,
+  stars: 14,
+  fish: 1500,
   powers: {
     sits: ["Camel", "🐪", "A camel ride that rams the cat just ahead."],
     milk: ["Hibiscus Tea", "🌺", "A 1.5 s trail of spilled hibiscus tea that slows the cats behind."],

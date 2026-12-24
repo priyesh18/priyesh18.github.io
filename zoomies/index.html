@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2a2150">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="version" content="d4d58822427e"><!-- tools/stamp.mjs fills it in when publishing -->
+<meta name="version" content="783714332d83"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -81,6 +81,7 @@
   .map canvas, .map .lock { grid-area: 1 / 1; min-width: 0; } /* the lock sits on the picture, whatever the label's height */
   .map canvas { width: 100%; height: 0; min-height: 100%; display: block; object-fit: cover; } /* fills the height left over, never asks for its own */
   .map .label { grid-area: 2 / 1; padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
+  .map .won { grid-area: 1 / 1; place-self: start end; position: relative; margin: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(20,14,40,.85); font-size: 14px; white-space: nowrap; }
   .map .label small { color: var(--muted); font-size: 12px; }
   .map.locked canvas { filter: grayscale(.85) brightness(.45); }
   .map .lock { position: relative; min-height: 0; display: grid; place-items: center; text-align: center; font-weight: 800; }
@@ -246,12 +247,12 @@
   // Before the game's own scripts: a tip to read, and a way out if they never arrive.
   const loadTips = [
     "? boxes give better power-ups the further back you are.",
-    "Stars unlock cities for free. Fish can buy them early.",
+    "Win stars in each city to open the next. Fish can buy it early.",
     "Your first race of the day pays double fish.",
     "Hit by the laser? Mash JUMP to shake it off.",
-    "Catch every fish in one lap for the Fish hunter star.",
-    "Land 2 power-ups a lap for the Troublemaker star.",
-    "Go 35 seconds without a hit for the Untouchable star.",
+    "Catch 6 fish in one lap for the Fish hunter star.",
+    "Land 1 power-up a lap for the Troublemaker star.",
+    "Finish 1st for the Winner star.",
     "Fell in a gap? You bounce back out, but it costs time.",
   ];
   document.getElementById("loading").dataset.at = performance.now();
@@ -355,7 +356,7 @@
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
     <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1><span class="grow"></span><button class="ghost" id="openTutorial">Show me</button></div>
-    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits and cities. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Stars unlock cities for free:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every fish in a lap · Untouchable, 35 s without a hit.</p>
+    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits and cities. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Win stars in each city to open the next:</b> Winner, finish 1st · Troublemaker, 1 power-up lands a lap · Fish hunter, 6 fish in a lap. Your best race in a city counts.</p>
     <ul class="tips" id="tips"></ul>
   </div>
 </section>
@@ -366,7 +367,7 @@
     <ol id="cards">
       <li><canvas aria-hidden="true"></canvas><p><b>Tap JUMP to hop the gaps</b> Your cat runs by itself.</p></li>
       <li><canvas aria-hidden="true"></canvas><p><b>Run through a box to get a power-up</b> Then tap the button on the right to use it.</p></li>
-      <li><canvas aria-hidden="true"></canvas><p><b>Race to the front</b> Better places win more <i data-icon="fish"></i> fish, tricks win <i data-icon="star"></i> stars. Both unlock cities.</p></li>
+      <li><canvas aria-hidden="true"></canvas><p><b>Race to the front</b> Better places win more <i data-icon="fish"></i> fish, winning and tricks earn <i data-icon="star"></i> stars. Both unlock cities.</p></li>
     </ol>
     <div class="top"><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"></span><button class="big" id="nextCard">Next</button></div>
   </div>

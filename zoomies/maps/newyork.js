@@ -424,8 +424,8 @@ export const NEWYORK = {
   blurb: "fire escapes, the El and the Brooklyn Bridge",
   cover: "bridge", // the landmark the home screen shows
   twist: "❄️ The first snow is falling!", // what the race says when lap 2 begins
-  stars: 25,
-  fish: 1250,
+  stars: 8,
+  fish: 900,
   powers: {
     sits: ["Yellow Cab", "🚕", "Hop in a yellow cab: it honks, then rams the cat just ahead."],
     milk: ["Soda", "🥤", "A 1.5 s trail of spilled soda that slows the cats behind."],

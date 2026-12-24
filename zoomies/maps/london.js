@@ -424,8 +424,8 @@ export const LONDON = {
   blurb: "red buses, Big Ben and Tower Bridge",
   cover: "westminster", // the landmark the home screen shows
   twist: "🌧️ Here comes the rain!", // what the race says when lap 2 begins
-  stars: 40,
-  fish: 2000,
+  stars: 11,
+  fish: 1200,
   powers: {
     sits: ["Red Bus", "🚌", "Hop on a red bus: it dings, then rams the cat just ahead."],
     milk: ["Tea", "🫖", "A 1.5 s trail of spilled tea that slows the cats behind."],
