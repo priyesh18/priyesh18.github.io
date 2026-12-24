@@ -8,7 +8,7 @@ import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, f
 import { unlock, sfx, startMusic, stopMusic, setTempo, isMuted, setMuted, isMusicOn, setMusicOn } from "./audio.js";
 import { icon } from "./icons.js";
 import { wake } from "./loading.js";
-import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs, rejoin } from "./net.js";
+import { openSocket, stepRemotes, applyRace, applyStandings, outgoing, posMsg, clockOffset, raceClock, steer, traceMsgs, rejoin, countPlay } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const iconText = (el, name, text) => el.replaceChildren(icon(name), ` ${text}`); // an icon, then its words
@@ -20,6 +20,11 @@ const store = {
 };
 const PID = store.get("zoomies-id") ?? crypto.randomUUID(); // who we are to the race server, across reloads
 store.set("zoomies-id", PID);
+// Usage stats have an ID of their own: PID is seen in rooms, next to a name.
+const DEVICE = store.get("zoomies-device") ?? crypto.randomUUID();
+store.set("zoomies-device", DEVICE);
+let openedOn = null;
+const opened = () => { const day = new Date().toISOString().slice(0, 10); if (day !== openedOn) { openedOn = day; countPlay({ id: DEVICE, k: "open" }); } }; // an app left open counts again the next day
 const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][n] ?? "th"}`;
 const screens = ["menu", "wardrobe", "lobby", "search", "game", "results"];
 const show = (...ids) => { screens.forEach((s) => ($(s).hidden = !ids.includes(s))); watchBack(); };
@@ -481,6 +486,7 @@ function results() {
     const race = { map: w.track.id, laps: w.laps, place, stars: r.stars.filter(Boolean).length, fish: r.fish, time: r.done, lap: Math.min(...r.laps), medal: MEDALS[r.medal]?.rank ?? 0 };
     r.reward = settle(wallet(), race, dayOf(), MAPS);
     store.set("zoomies-wallet", r.reward.wallet);
+    countPlay({ id: DEVICE, k: online ? "online" : "solo", city: w.track.id, laps: w.laps });
     r.record = r.reward.record; r.newBest = r.reward.newBest;
   }
   stopMusic();
@@ -802,7 +808,7 @@ addEventListener("keydown", (e) => {
   if (["Enter", "KeyX", "ShiftRight", "ArrowRight"].includes(e.code)) { e.preventDefault(); if (!e.repeat) fireTap = true; }
 });
 addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) jumpHeld = false; });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = performance.now(); update(); } autoPause(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = performance.now(); update(); opened(); } autoPause(); });
 
 // sound can only start from a tap or key press
 addEventListener("pointerdown", unlock, true);
@@ -921,6 +927,7 @@ function openInvite() {
 addEventListener("hashchange", openInvite);
 if (linked()) joinRoom(linked()); else toMenu();
 wake(reduceMotion.matches);
+opened();
 update(); // toMenu checks too, but an invite link doesn't go there
 
 if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js");

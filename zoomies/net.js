@@ -6,6 +6,9 @@ const local = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname);
 // Locally: cd server && npm install && npm run dev (sudoku's race server uses 8787).
 export const RACE_URL = local ? `ws://${globalThis.location.hostname}:8788` : "wss://zoomies-race.app-priyesh.workers.dev";
 
+// Usage stats (server/stats.js): the live game only. Nobody waits for it, and a failure is nobody's problem.
+export const countPlay = (play) => { if (!local) fetch(`${RACE_URL.replace(/^ws/, "http")}/play`, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(play) }).catch(() => {}); };
+
 export function openSocket(path, onMsg, onClose) {
   const ws = new WebSocket(RACE_URL + path);
   ws.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (err) { console.error(err); } };
