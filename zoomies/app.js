@@ -30,10 +30,11 @@ const show = (...ids) => { screens.forEach((s) => ($(s).hidden = !ids.includes(s
 let watcher = null;
 function watchBack() {
   if (!window.CloseWatcher) return; // Esc still works (keydown below); Back is the browser's own
-  if (!$("menu").hidden && $("guide").hidden) { watcher?.destroy(); watcher = null; }
+  if (!$("menu").hidden && $("guide").hidden && $("tutorial").hidden) { watcher?.destroy(); watcher = null; }
   else if (!watcher) (watcher = new CloseWatcher()).onclose = () => { watcher = null; back(); watchBack(); };
 }
 function back() {
+  if (!$("tutorial").hidden) return $("skipTutorial").click();
   if (!$("guide").hidden) return $("closeGuide").click();
   if (paused()) return resume();
   if (racing()) return pause();
@@ -112,7 +113,7 @@ async function update() {
     checkedAt = performance.now();
     try { const { v } = await (await fetch("version.json", { cache: "no-store" })).json(); if (typeof v === "string") newest = v; } catch {} // offline: play on
   }
-  if (newest === VERSION || online || $("menu").hidden || !$("guide").hidden || document.activeElement?.matches("input")) return;
+  if (newest === VERSION || online || $("menu").hidden || !$("guide").hidden || !$("tutorial").hidden || document.activeElement?.matches("input")) return;
   // The site can still serve the old files for a moment after a release: one try each 10 minutes, never a loop.
   const tried = store.get("zoomies-update");
   if (tried?.v === newest && Math.abs(Date.now() - tried.at) < 600000) return;
@@ -138,6 +139,7 @@ function toMenu(error = "") {
   $("meName").textContent = store.get("zoomies-name") || "Cat"; $("meBreed").textContent = CATS[cat].name;
   const chosen = soloMap();
   $("maps").replaceChildren(...MAPS.map((m) => mapCard(m, m === chosen, stars, isUnlocked(wal, m))));
+  showPicked($("maps"));
   const b = wal.best[chosen.id]?.[soloLaps()]; // this city at this many laps
   const best = [], daily = dailyReady(wal, dayOf()) ? ["fish", "×2 on today's first race"] : wal.streak > 1 ? ["flame", `${wal.streak} days in a row`] : null;
   if (b) {
@@ -151,18 +153,27 @@ function toMenu(error = "") {
   $("menuErr").textContent = error;
   quickCity();
   lapButtons($("laps"), soloLaps(), true, (n) => { store.set("zoomies-laps", n); toMenu(); });
+  if (store.get("zoomies-tutorial") === "due" && !error) openTutorial();
   update();
+}
+
+// The cities are a row to swipe: bring the picked one into view.
+const showPicked = (row) => { const b = row.querySelector('[aria-pressed="true"]'); if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; };
+const thumbs = {}; // each city's picture, drawn once
+function mapThumb(m) {
+  const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1;
+  cv.width = 300 * dpr; cv.height = 150 * dpr;
+  drawMapThumb(cv.getContext("2d"), m, cv.width, cv.height);
+  return cv;
 }
 
 // A city on the home screen: a slice of its track, its name, and while locked, the stars or fish it needs,
 // with a button to buy it once there are enough fish.
 function mapCard(m, on, stars, open) {
-  const b = document.createElement(open ? "button" : "div"), cv = document.createElement("canvas"), foot = document.createElement("span");
+  const b = document.createElement(open ? "button" : "div"), cv = thumbs[m.id] ??= mapThumb(m), foot = document.createElement("span");
   b.className = open ? "map" : "map locked";
   if (open) b.setAttribute("aria-pressed", on); else b.setAttribute("role", "group");
   b.setAttribute("aria-label", open ? `Race in ${m.name}` : `${m.name}, locked: ${stars} of ${m.stars} stars, or ${m.fish} fish`);
-  const dpr = devicePixelRatio || 1; cv.width = 300 * dpr; cv.height = 150 * dpr;
-  drawMapThumb(cv.getContext("2d"), m, cv.width, cv.height);
   foot.className = "label";
   const name = document.createElement("b"), small = document.createElement("small");
   iconText(name, m.id, m.name); small.textContent = m.blurb;
@@ -326,7 +337,7 @@ function events(now) {
     if (mine && e.type === "bounce") sfx("boing");
     if (mine && e.type === "backfire") { sfx("backfire"); banner("🧶 Your yarn bounced back!", "#ff9ec4"); }
     if (mine && e.type === "finish") { sfx("finish"); stopMusic(); if (!online) slowUntil = now + 1000; }
-    if (e.type === "twist") banner("🧺 The clothesline snapped! Zipline open over the Seine", "#ffd23f");
+    if (e.type === "twist") banner(w.track.twist, "#ffd23f");
     if (e.type === "hit" && mine) banner(HIT_TEXT[e.kind] ?? "Ouch!", "#ff8a8a");
     if (e.type === "block" && mine) banner("💗 Nine Lives saved you!", "#ff9ec4");
     if (e.type === "use" && !mine && e.target === me) banner(`${powerOf(w.track, e.kind)[1]} ${nameOf(e.i)} got you with ${powerOf(w.track, e.kind)[0]}`, "#ffb3b3");
@@ -725,7 +736,10 @@ function renderLobby(status) {
   const taken = new Set(people.filter((p) => p.online && p.id !== PID).map((p) => p.cat));
   catButtons($("lobbyCats"), meP?.cat ?? myCat(), taken, (i) => { pickCat(i); o.sock.send({ type: "cat", cat: i }); });
   $("lobbyLaps").hidden = $("lobbyMap").hidden = !!room?.quick;
+  const swiped = $("lobbyMap").scrollLeft;
   choiceButtons($("lobbyMap"), "City", MAPS.map((m) => [m.id, m.name, host && !unlocked(m) ? `${m.name}, locked` : m.name, host && room?.phase !== "racing" && unlocked(m), host && !unlocked(m) ? "lock" : m.id]), roomMap.id, (id) => o.sock.send({ type: "map", map: id }));
+  if ($("lobbyMap").dataset.map !== roomMap.id) { $("lobbyMap").dataset.map = roomMap.id; showPicked($("lobbyMap")); } // only on a new pick: people joining must not undo a swipe
+  else $("lobbyMap").scrollLeft = swiped;
   lapButtons($("lobbyLaps"), room?.laps ?? LAPS, host && room?.phase !== "racing", (n) => o.sock.send({ type: "laps", laps: n }));
   $("startRace").hidden = !host || room?.phase === "racing" || room?.quick && room?.phase === "lobby";
   $("startRace").textContent = people.filter((p) => p.online).length > 1 ? "Start race" : "Start with bots";
@@ -846,14 +860,50 @@ $("resume").onclick = resume;
 $("restart").onclick = startSolo;
 $("quit").onclick = () => { const code = invite; invite = null; leaveRoom(); toMenu(); if (code) joinRoom(code); };
 $("howTo").onclick = () => {
-  $("tips").replaceChildren(...KINDS.map((k) => powerOf(soloMap(), k)).map(([name, icon, tip]) => { // the menu's map: its reskins
-    const li = document.createElement("li"), icn = document.createElement("span"), txt = document.createElement("div"), b = document.createElement("b");
+  $("tips").replaceChildren(...KINDS.map((k) => {
+    const [name, icon, tip] = POWERS[k], li = document.createElement("li"), icn = document.createElement("span"), txt = document.createElement("div"), b = document.createElement("b");
     icn.textContent = icon; b.textContent = name; txt.append(b, tip); li.append(icn, txt);
+    const cities = MAPS.filter((m) => m.powers[k]).map((m) => `${m.powers[k][1]} ${m.powers[k][0]} in ${m.name}`.replaceAll(" ", "\u00a0")); // same rules, another name there; an icon stays on its name's line
+    if (cities.length) txt.append(Object.assign(document.createElement("small"), { textContent: cities.join(" · ") }));
     return li;
   }));
   $("guide").hidden = false; watchBack(); $("closeGuide").focus();
 };
 $("closeGuide").onclick = () => { $("guide").hidden = true; watchBack(); $("howTo").focus(); };
+
+// ---- the tutorial: once, for a player who has never raced on this device, before the menu; again from How to play.
+// Decided at startup and kept: someone new who comes by an invite link races first and sees it at the menu after.
+if (!store.get("zoomies-tutorial")) store.set("zoomies-tutorial", ["hints", "wallet", "best"].some((k) => store.get(`zoomies-${k}`)) ? "done" : "due");
+function drawCard(cv, k) { // a scene from Paris, drawn by the game itself
+  const dpr = devicePixelRatio || 1, wd = 760, ht = 232, /* a phone's card: other sizes trim the edges a little */ ctx = cv.getContext("2d");
+  cv.width = wd * dpr; cv.height = ht * dpr;
+  if (k === 2) { // the podium, you on top
+    ctx.setTransform(dpr, 0, 0, dpr, 190 * dpr, 6 * dpr);
+    return drawPodium(ctx, 380, 218, [myCat(), ...[1, 2, 3, 4].filter((c) => c !== myCat())].slice(0, 4).map((cat, i) => ({ cat, place: i + 1 })), 0);
+  }
+  const s = ht / (7 * T), v = newWorld(MAPS[0], [myCat()], 1, 0), r = v.runners[0], camX = (k ? 5 : 31) * T, top = (k ? 3.2 : 4.4) * T;
+  v.t = 5;
+  if (k) Object.assign(r, { x: 13.4 * T, y: 6 * T - CAT_H, ground: true }); // on the awning, a step from its boxes
+  else Object.assign(r, { x: 41.7 * T, y: 7.6 * T - CAT_H, ground: false, vy: -1 }); // over the first gap
+  Object.assign(r, { px: r.x, py: r.y, vx: RUN });
+  ctx.setTransform(s * dpr, 0, 0, s * dpr, -camX * s * dpr, -top * s * dpr);
+  drawWorld(ctx, v, 0, camX, wd / s, 1, 0); drawCats(ctx, v, 0, camX, wd / s, 1, 0, createFx());
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the button to tap, where it is in a race
+  ctx.beginPath(); ctx.arc(k ? wd - 100 : 100, ht - 62, 44, 0, 7); ctx.fillStyle = "rgba(29,21,48,.8)"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#ffd23f"; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${k ? 38 : 20}px ui-rounded, system-ui, sans-serif`;
+  ctx.fillText(k ? POWERS.zoomies[1] : "JUMP", k ? wd - 100 : 100, ht - 60);
+}
+const cardAt = () => Math.round($("cards").scrollLeft / $("cards").clientWidth) || 0;
+const showCard = () => { const at = cardAt(); [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === at)); $("nextCard").textContent = at === 2 ? "Let's go!" : "Next"; };
+function openTutorial() {
+  document.querySelectorAll("#cards canvas").forEach(drawCard);
+  $("tutorial").hidden = false; watchBack();
+  $("cards").scrollTo({ left: 0, behavior: "instant" }); showCard(); $("nextCard").focus();
+}
+$("cards").onscroll = showCard;
+$("nextCard").onclick = () => { const at = cardAt(); if (at === 2) return $("skipTutorial").click(); $("cards").scrollTo({ left: (at + 1) * $("cards").clientWidth }); };
+$("skipTutorial").onclick = () => { $("tutorial").hidden = true; store.set("zoomies-tutorial", "done"); watchBack(); update(); };
+$("openTutorial").onclick = () => { $("guide").hidden = true; openTutorial(); };
 
 // A friend's invite link: at startup, or tapped while the game is already open (only the #room part changes, no reload).
 const linked = () => location.hash.match(/^#room=([A-Z0-9]{4,12})$/i)?.[1].toUpperCase();
@@ -865,7 +915,7 @@ function openInvite() {
     invite = code;
     return pause();
   }
-  cancelSearch(); $("guide").hidden = true;
+  cancelSearch(); $("guide").hidden = $("tutorial").hidden = true;
   joinRoom(code);
 }
 addEventListener("hashchange", openInvite);

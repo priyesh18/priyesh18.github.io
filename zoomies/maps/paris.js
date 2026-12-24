@@ -208,6 +208,7 @@ export const PARIS = {
   id: "paris",
   blurb: "rooftops, awnings and the Eiffel Tower",
   cover: "eiffel", // the landmark the home screen shows
+  twist: "🧺 The clothesline snapped! Zipline open over the Seine", // what the race says when lap 2 begins
   stars: 0, // stars collected to unlock it
   fish: 0, // or the fish that buy it, a slower way than the stars
   powers: {}, // reskins: { kind: [name, icon, tip] }

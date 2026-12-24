@@ -11,6 +11,12 @@ export const CITY_ICONS = {
   paris: `<path d="M11 3h2l.8 7 1.6 5 3.8 6h-4.4c-.3-2-1.3-3-2.8-3s-2.500 1-2.800 3H4.800l3.800-6 1.600-5z" fill="#d9a066"/><path d="M8.800 10.200h6.400M7.300 15h9.400" ${thin}/>`,
   mumbai: `<path d="M4 16V9.500C4 6 6 4.500 9 4.500h6l5 6.500v5z" fill="#ffd23f"/><path d="M4 12.500h16V17H4z" fill="#4fc46a"/><path d="M13.500 7h1.200l3 4h-4.200zM7 7.500h3.800V11H7z" fill="#dff3ff" ${thin}/><circle cx="7.500" cy="18" r="2.600" fill="#c9bfe6"/><circle cx="17" cy="18" r="2.600" fill="#c9bfe6"/>`,
   tokyo: `<path d="M6 9h3v12H6zM15 9h3v12h-3z" fill="#ff5a4f"/><path d="M4.500 10.500h15v2.800h-15z" fill="#ff5a4f"/><path d="M2.800 3.500c5 1.500 13.400 1.500 18.400 0l-1 4.200H3.800z" fill="#ff5a4f"/>`,
+  newyork: `<path d="M5 10.500L1.500 6.500l5 .5L6.500 2l3.700 3L12 1l1.800 4 3.700-3v5l5-.5L19 10.500z" fill="#7fcfb0"/><path d="M6 9.500h12v3H6z" fill="#7fcfb0"/><path d="M7.500 12.500h9V16c0 3-2 5.500-4.500 5.500S7.500 19 7.500 16z" fill="#a9e6cd"/><path d="M10 15v.8M14 15v.8M10.500 18.700h3" fill="none" ${thin}/>`,
+  london: `<path d="M7.500 11h9V21.500h-9z" fill="#e3cf9f"/><path d="M8 5.500L12 1.500l4 4z" fill="#6f87a8"/><path d="M5.500 5.500h13v10h-13z" fill="#e3cf9f"/><circle cx="12" cy="10.500" r="3.900" fill="#fff" ${thin}/><path d="M12 8.300v2.300l1.700 1" fill="none" ${thin}/>`,
+  cairo: `<circle cx="18.5" cy="5.500" r="3" fill="#ffd23f"/><path d="M10.500 4.500l10.500 16H2z" fill="#f0c878"/><path d="M10.500 4.500l-2 16H2z" fill="#b9813f"/><path d="M12 12h3M11.500 16h6.500" fill="none" ${thin}/>`,
+  rio: `<path d="M2 20c2.500-1 3-6.500 6-6.500 2 0 2.800 1.500 4 2.500C13 12 13.500 6 17 6c3.200 0 3 9 5 14z" fill="#6fae7c"/><path d="M7.500 12L16 4.500" fill="none" ${thin} stroke-width="1.500"/><rect x="8.200" y="7.800" width="6" height="4" rx="1.500" fill="#ffd23f"/>`,
+  istanbul: `<path d="M8 12h8v10H8z" fill="#e8d6b4"/><path d="M6 7.8L12 1l6 6.8z" fill="#6f95b5"/><path d="M6.8 7.8h10.4V12H6.8z" fill="#e8d6b4"/><path d="M9.3 9.4v1.2M12 9.4v1.2M14.7 9.4v1.2M12 14.5v1.2M12 22v-2.5" fill="none" ${thin}/>`,
+  sydney: `<path d="M20.500 16.500c-.2-4-1.500-6.500-5-8.500 1 3 .5 6-.5 8.500z" fill="#fffdf5"/><path d="M8.500 16.500c-.5-5.500-2.500-9-7-11.500 2.500 4 2.700 8 2.500 11.500z" fill="#fffdf5"/><path d="M16.500 16.500C16 9.500 13 5 6.500 2.500 9.500 7 10 12 8.500 16.500z" fill="#fffdf5"/><path d="M2 16.500h20l1 4H1z" fill="#e0a184"/>`,
 };
 // Pictures: flat colours with a dark outline and a pale rim, like the cats, so they read on any button. A shape
 // without its own stroke gets both.

@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2a2150">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="version" content="cdc8f3310708"><!-- tools/stamp.mjs fills it in when publishing -->
+<meta name="version" content="102ec6f958ae"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -27,7 +27,7 @@
   ::placeholder { color: var(--muted); opacity: 1; }
   .ico { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; } /* icons.js */
 
-  #menu, #wardrobe, #results, #lobby, #search, #pause, #guide {
+  #menu, #wardrobe, #results, #lobby, #search, #pause, #guide, #tutorial {
     position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: radial-gradient(circle at 80% 0%, #e27b7b55, transparent 55%), radial-gradient(circle at 0% 100%, #45a6ff33, transparent 50%), var(--bg);
@@ -45,7 +45,7 @@
   @keyframes zzz { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -34px) scale(1.7); } }
   @media (prefers-reduced-motion: reduce) { .nap img, .nap i { animation: none; } .nap i:first-of-type { opacity: 1; } }
 
-  #results, #pause, #guide { z-index: 2; }
+  #results, #pause, #guide, #tutorial { z-index: 2; }
   #results, #pause { background: rgba(28, 20, 56, .82); backdrop-filter: blur(4px); }
   .panel { width: min(760px, 100%); display: grid; gap: 12px; }
   h1 { margin: 0; font-size: clamp(30px, 6vh, 46px); letter-spacing: -.02em; }
@@ -72,11 +72,14 @@
   .homeMain { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 10px; min-height: 0; }
   .home .me { background: var(--card); border: 0; border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; min-height: 0; }
   .home .me canvas { width: 120px; height: 80px; } .home .me small { color: var(--muted); font-size: 12px; } .home .me .ghost { padding: 6px 12px; }
-  .maps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 0; }
+  .maps { display: grid; grid-auto-flow: column; grid-auto-columns: 36%; gap: 10px; min-height: 0; min-width: 0; } /* a slice of the next city shows, so it's clear there are more */
+  .maps, #lobbyMap { overflow: auto hidden; touch-action: pan-x; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+  #lobby .panel { grid-template-columns: minmax(0, 1fr); } /* the row of cities scrolls instead of stretching the room */
+  #lobbyMap { flex: 1 1 0; min-width: 0; } /* Laps stays beside it */ #lobbyMap > * { flex: none; }
   .map { position: relative; border-radius: 16px; overflow: hidden; background: #1d1530; border: 3px solid transparent; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; text-align: left; min-height: 0; }
-  .map[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 18px rgba(255,210,63,.35); }
+  .map[aria-pressed="true"] { border-color: var(--accent); }
   .map canvas, .map .lock { grid-area: 1 / 1; min-width: 0; } /* the lock sits on the picture, whatever the label's height */
-  .map canvas { width: 100%; height: 100%; display: block; object-fit: cover; min-height: 0; }
+  .map canvas { width: 100%; height: 0; min-height: 100%; display: block; object-fit: cover; } /* fills the height left over, never asks for its own */
   .map .label { grid-area: 2 / 1; padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
   .map .label small { color: var(--muted); font-size: 12px; }
   .map.locked canvas { filter: grayscale(.85) brightness(.45); }
@@ -93,7 +96,7 @@
   .items .cat.own { cursor: pointer; }
   .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
-  .map .lock .cost { white-space: nowrap; font-size: clamp(12px, 1.9vw, 15px); } .map .lock .act { margin-top: 8px; padding: 7px 10px; font-size: 14px; }
+  .map .lock .cost { white-space: nowrap; font-size: clamp(12px, 1.8vw, 15px); } .map .lock .act { margin-top: 8px; padding: 7px 10px; font-size: 14px; }
   /* a message takes the place of your best: a line of its own made the smallest phones scroll */
   #menuErr { color: #ffb0a6; flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; } #menuErr:not(:empty) ~ #best, #menuErr:not(:empty) ~ .grow { display: none; }
   .act.buy { background: var(--accent); color: #2a1a00; }
@@ -112,7 +115,17 @@
   #music { right: calc(max(12px, env(safe-area-inset-right)) + 52px); }
   #pauseBtn { right: calc(max(12px, env(safe-area-inset-right)) + 104px); }
   #netBadge { position: absolute; top: max(44px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--hot); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 800; pointer-events: none; }
-  .tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+  .tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 18px; }
+  /* the tutorial: three cards to swipe */
+  #tutorial { grid-template-rows: minmax(0, 1fr); } #tutorial .panel { max-height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #cards { list-style: none; margin: 0; padding: 0; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+  #cards li { scroll-snap-align: start; scroll-snap-stop: always; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; text-align: center; }
+  #cards canvas { width: 100%; height: 232px; max-height: 100%; border-radius: 16px; object-fit: cover; display: block; }
+  #cards p { margin: 0; color: var(--muted); } #cards b { display: block; color: var(--ink); font-size: 20px; }
+  #dots { display: flex; gap: 8px; } #dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.25); } #dots .on { background: var(--accent); }
+  #guide { grid-template-rows: minmax(0, 1fr); } #guide .panel { max-height: 100%; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); } /* the list scrolls, the page doesn't */
+  #tips { overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
+  .tips small { display: block; color: var(--muted); }
   .tips li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
   .tips li span { font-size: 22px; flex: none; }
   .tips b { display: block; }
@@ -189,7 +202,7 @@
 
   /* Phones held sideways are short: every screen must fit without scrolling (e2e checks it). */
   @media (max-height: 500px) {
-    #menu, #wardrobe, #results, #lobby, #search, #pause, #guide { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    #menu, #wardrobe, #results, #lobby, #search, #pause, #guide, #tutorial { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
     .panel { gap: 7px; }
     h1 { font-size: 28px; }
     .sub, .best { font-size: 13px; }
@@ -206,7 +219,7 @@
     #medal .star { font-size: 26px; }
     td { padding: 3px 8px; }
     #podium { height: 128px; }
-    .tips { gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .tips { gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
     .tips li { font-size: 12px; }
     .tips li span { font-size: 18px; }
     .people canvas { width: 45px; height: 30px; }
@@ -219,7 +232,7 @@
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
   /* home keeps its buttons clear of the screen's edges, past any notch */
   #menu { padding: calc(14px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
-  @media (prefers-reduced-motion: reduce) { .big:active, #power.spin { transform: none; } #power.ready .icon, #jump.mash { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #cards { scroll-behavior: auto; } .big:active, #power.spin { transform: none; } #power.ready .icon, #jump.mash { animation: none; } }
 </style>
 </head>
 <body>
@@ -341,9 +354,21 @@
 
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
-    <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1></div>
+    <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1><span class="grow"></span><button class="ghost" id="openTutorial">Show me</button></div>
     <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits and cities. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Stars unlock cities for free:</b> Troublemaker, 2 power-ups land a lap · Fish hunter, every fish in a lap · Untouchable, 35 s without a hit.</p>
     <ul class="tips" id="tips"></ul>
+  </div>
+</section>
+
+<section id="tutorial" hidden aria-label="Tutorial">
+  <div class="panel">
+    <div class="top"><h1>How to <span>play</span></h1><span class="grow"></span><button class="ghost" id="skipTutorial">Skip</button></div>
+    <ol id="cards">
+      <li><canvas aria-hidden="true"></canvas><p><b>Tap JUMP to hop the gaps</b> Your cat runs by itself.</p></li>
+      <li><canvas aria-hidden="true"></canvas><p><b>Run through a box to get a power-up</b> Then tap the button on the right to use it.</p></li>
+      <li><canvas aria-hidden="true"></canvas><p><b>Race to the front</b> Better places win more <i data-icon="fish"></i> fish, tricks win <i data-icon="star"></i> stars. Both unlock cities.</p></li>
+    </ol>
+    <div class="top"><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"></span><button class="big" id="nextCard">Next</button></div>
   </div>
 </section>
 

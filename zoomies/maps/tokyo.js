@@ -211,9 +211,9 @@ function bridgeBack(ctx, x0) { // the Rainbow Bridge: two white towers, the main
   cable(x0, deck - 6, towers[0], topY + 4, 20); cable(towers[0], topY + 4, towers[1], topY + 4, 5 * T); cable(towers[1], topY + 4, x0 + 40 * T, deck - 6, 20);
   ctx.lineWidth = 1; ctx.strokeStyle = "rgba(223,227,234,.7)";
   for (let k = 1; k < 20; k++) { const f = k / 20, x = towers[0] + (towers[1] - towers[0]) * f, y = topY + 4 + 5 * T * 2 * f * (1 - f); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, deck); ctx.stroke(); }
-  for (let k = 0; k < 18; k++) { // the bridge's lights along the cable, in rainbow colours
+  for (let k = 0; k < 18; k++) { // the bridge's lights along the cable, in one warm white
     const f = (k + 0.5) / 18, x = towers[0] + (towers[1] - towers[0]) * f, y = topY + 4 + 5 * T * 2 * f * (1 - f);
-    ctx.fillStyle = "rgba(255,240,210,.8)"; // the cable lights, in one warm white ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,240,210,.8)"; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -332,10 +332,11 @@ export const TOKYO = {
   id: "tokyo",
   blurb: "Shibuya, the Shinkansen and Tokyo Tower",
   cover: "tower", // the landmark the home screen shows
+  twist: "🌸 A sakura storm blows in!", // what the race says when lap 2 begins
   stars: 15,
   fish: 750,
   powers: {
-    milk: ["Ramen", "🍜", "A 2 s trail of spilled ramen broth that slows the cats behind."],
+    milk: ["Ramen", "🍜", "A 1.5 s trail of spilled ramen broth that slows the cats behind."],
     sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings, then rams the cat just ahead."],
     pigeon: ["Origami Crane", "🕊️", "A paper crane flies you over everything for 2 s."],
     catnip: ["Sakura Cloud", "🌸", "A swirl of cherry blossom that makes cats running through it dizzy."],

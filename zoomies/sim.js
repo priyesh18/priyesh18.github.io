@@ -20,7 +20,7 @@ export const POWERS = {
   zoomies: ["Zoomies", "⚡", "A burst of speed for 3 s."],
   nine: ["Nine Lives", "💗", "Blocks the next hit, for up to 8 s."],
   cucumber: ["Cucumber", "🥒", "Dropped behind you: cats who hit it leap in fright."],
-  milk: ["Spilled Milk", "🥛", "A 2 s trail of milk that slows the cats behind."],
+  milk: ["Spilled Milk", "🥛", "A 1.5 s trail of milk that slows the cats behind."],
   knock: ["Knock It Off", "🪴", "A flower pot falls on the cat just ahead."],
   laser: ["Laser Pointer", "🔴", `The leader runs backwards after a red dot for ${EFFECT.laser} s. Tap JUMP 3× to break free.`],
   catnip: ["Catnip Cloud", "🌿", "A cloud that makes cats running through it dizzy."],
@@ -153,7 +153,7 @@ export function use(w, r, kind, target) {
     case "zoomies": Object.assign(r, { zoom: 3, zoomUse: n }); break;
     case "nine": r.shield = SHIELD; break;
     case "pigeon": Object.assign(r, { pigeon: 2, pigeonExtra: 0, vy: 0, ground: false }); break;
-    case "milk": Object.assign(r, { milk: 2, milkTick: 0, milkUse: n }); break;
+    case "milk": Object.assign(r, { milk: 1.5, milkTick: 0, milkUse: n }); break;
     case "cucumber": ent({ kind, x: r.x - 26, y: r.y + CAT_H - 14, w: 22, h: 14, vy: 0, ttl: 25 }); break;
     case "catnip": ent({ kind, x: r.x + CAT_W / 2, y: r.y + CAT_H / 2, rad: 110, ttl: 4 }); break;
     case "laser": if (o) hit(w, o, "laser", r.i, n); break;
@@ -182,7 +182,7 @@ function spill(w, r, remote) {
   if (remote) for (const k of ["milk", "milkTick"]) if (r[k] > 0) r[k] = Math.max(0, r[k] - DT);
   if (r.milk > 0 && r.ground && r.milkTick <= 0) {
     r.milkTick = 0.1;
-    w.ents.push({ id: w.nextId++, owner: r.i, use: r.milkUse, kind: "milk", x: r.x, y: r.y + CAT_H - 6, w: 28, h: 6, ttl: 8 });
+    w.ents.push({ id: w.nextId++, owner: r.i, use: r.milkUse, kind: "milk", x: r.x, y: r.y + CAT_H - 6, w: 28, h: 6, ttl: 4 });
   }
 }
 
