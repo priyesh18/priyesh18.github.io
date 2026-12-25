@@ -127,7 +127,7 @@ async function update() {
 }
 
 // Quick play's city is everyone's, one an hour: the button says which.
-const quickCity = () => { const m = quickMap(Date.now()); iconText($("quickCity"), m.id, `${m.name} this hour`); };
+const quickCity = () => { const m = quickMap(Date.now()); iconText($("quickCity"), m.id, `${m.name} now`); };
 setInterval(quickCity, 5000);
 
 function toMenu(error = "") {

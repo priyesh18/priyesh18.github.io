@@ -76,6 +76,7 @@ const SFX = {
   slurp: () => { noise(0.25, 0.12, 1800); tone("sine", 300, 700, 0.25, 0.12); },
   camel: () => { for (const d of [0, 0.09, 0.18]) tone("sawtooth", 150, 95, 0.12, 0.2, d); tone("sawtooth", 130, 70, 0.3, 0.18, 0.27); }, // Cairo's camel: a gurgling groan
   surf: () => { noise(0.45, 0.22, 900); noise(0.35, 0.14, 2600, 0.12); tone("sine", 260, 620, 0.35, 0.1); }, // Sydney's surfboard: a wave breaking
+  rev: () => { tone("sawtooth", 70, 190, 0.28, 0.16); tone("square", 95, 260, 0.28, 0.07); tone("sawtooth", 150, 230, 0.3, 0.14, 0.26); noise(0.5, 0.1, 700); }, // Reykjavik's snowmobile: two pulls on the throttle
 };
 export function sfx(name) { if (ac && !muted) SFX[name]?.(); }
 
