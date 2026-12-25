@@ -422,7 +422,7 @@ export const MEXICOCITY = {
   blurb: "Bellas Artes, the Angel and the boats of Xochimilco",
   cover: "bellasartes", // the landmark the home screen shows
   twist: "🏵️ Day of the Dead: marigolds and candles light the way", // what the race says when lap 2 begins
-  stars: 35,
+  stars: 30,
   fish: 3600,
   powers: {
     sits: ["Trajinera", "🚣", "A painted Xochimilco boat on wheels: hop in, and it rams the cat just ahead."],

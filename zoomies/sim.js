@@ -52,12 +52,14 @@ export function rand(w) { // mulberry32, state kept in the world so a race repla
 }
 
 // laps: how many laps this race runs (MIN_LAPS..MAX_LAPS), LAPS unless the player or the room host picked another.
-export function newWorld(track, cats, seed = 1, player = 0, laps = LAPS) {
+// level: how well the bots play, 0 (clumsy) to 1 (smart), past 1 also a little faster; BOT_LEVEL is online's (see botInput).
+export const BOT_LEVEL = 0.5;
+export function newWorld(track, cats, seed = 1, player = 0, laps = LAPS, level = BOT_LEVEL) {
   const boxes = [], fish = [];
   track.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "?") boxes.push({ c, r, until: 0 }); if (ch === "f") fish.push({ c, r }); }));
   const x = 3 * T, y = 9 * T - CAT_H;
   return {
-    track, laps, W: track.cols * T, boxes, fish, t: -3, rng: seed >>> 0 || 1, twist: false, finished: 0,
+    track, laps, level, W: track.cols * T, boxes, fish, t: -3, rng: seed >>> 0 || 1, twist: false, finished: 0,
     player, nextId: 1, ents: [], events: [], net: false,
     runners: cats.map((cat, i) => ({
       i, cat, bot: i !== player, x, y, px: x, py: y, vx: 0, vy: 0, ground: true, prev: {}, held: null,
@@ -226,7 +228,7 @@ function control(w, r, inp) {
   const people = r.bot ? w.runners.filter((o) => !o.bot && o.done == null) : [];
   if (people.length) { // subtle catch-up toward the people racing, so races stay close; a good player still wins comfortably
     const x = people.reduce((a, o) => a + o.x, 0) / people.length;
-    target *= 0.97 + Math.max(-1, Math.min(1, (x - r.x) / 1500)) * 0.07;
+    target *= 0.97 + 0.03 * smart(w) + Math.max(-1, Math.min(1, (x - r.x) / 1500)) * 0.07;
   }
   if (r.zoom) target *= 1.55;
   if (r.pigeon) target *= 1.35;
@@ -390,21 +392,41 @@ function autoJump(w, r) {
 }
 
 // ---- bots: jump at gaps and walls ahead, fire after a short random wait. Memory lives on the runner.
+// Below BOT_LEVEL they mistime jumps, more the lower it is; above it they dodge more and time their power-ups.
+const clumsy = (w) => Math.max(0, 1 - w.level / BOT_LEVEL), smart = (w) => Math.max(0, (w.level - BOT_LEVEL) / (1 - BOT_LEVEL));
+const MISTIMED = 0.65, LATE = 0.5; // at level 0: the share of jumps that come late, and by how many seconds
 export function botInput(w, i) {
   const r = w.runners[i], m = r.mem;
   if (!r.held) m.fireAt = null;
-  else if (m.fireAt == null) m.fireAt = w.t + 0.6 + rand(w) * 2.4;
-  const fire = !!r.held && w.t >= m.fireAt;
-  const dodge = () => { // jump a cucumber or puddle, half the time
+  else if (m.fireAt == null) {
+    m.fireAt = w.t + 0.6 + rand(w) * 2.4;
+    m.heldAt = w.t;
+    m.timed = smart(w) > 0 && rand(w) < smart(w); // will it wait for the right moment with this one?
+  }
+  const fire = !!r.held && (m.timed ? goodMoment(w, r, w.t - m.heldAt) : w.t >= m.fireAt);
+  const dodge = () => { // jump a cucumber or puddle: half the time, always when smart
     let jump = false;
     for (const e of w.ents) {
       if ((e.kind !== "cucumber" && e.kind !== "milk") || (e.owner === i && !e.armed) || e.x < r.x || e.x - r.x > 60) continue;
-      if (!(e.id in (m.seen ??= {}))) m.seen[e.id] = rand(w) < 0.5;
+      if (!(e.id in (m.seen ??= {}))) m.seen[e.id] = rand(w) < 0.5 + 0.5 * smart(w);
       if (m.seen[e.id] && Math.abs(e.y + e.h - (r.y + CAT_H)) < 8) jump = true;
     }
     return jump;
   };
-  return { jump: jumpAhead(w, r, dodge), fire };
+  const jump = jumpAhead(w, r, dodge);
+  if (jump && !m.jumping && clumsy(w) > 0) m.lateUntil = rand(w) < MISTIMED * clumsy(w) ? w.t + LATE : 0;
+  m.jumping = jump;
+  return { jump: jump && !(m.lateUntil > w.t), fire };
+}
+
+// Is now a good time for the power-up it holds? Traps wait for a cat close behind, yarn for one close ahead (5 s at
+// most); the rest go at once, but a slowed or dizzy cat waits it out (3 s at most).
+function goodMoment(w, r, age) {
+  if (age < 0.25 || r.stun || r.laser) return false;
+  const near = (lo, hi) => w.runners.some((o) => o !== r && racing(o) && o.x - r.x > lo && o.x - r.x < hi);
+  if (TRAPS.has(r.held)) return age > 5 || (r.ground && near(-420, -40));
+  if (r.held === "yarn") return age > 5 || near(40, 450);
+  return r.held === "nine" || age > 3 || !(r.slow || r.dizzy);
 }
 
 // Jump at gaps and walls ahead, holding a moment before the next fresh press; mash on the laser. Bots use it, and so does

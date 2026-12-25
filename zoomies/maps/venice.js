@@ -425,7 +425,7 @@ export const VENICE = {
   blurb: "the Rialto Bridge, St Mark's Square and the gondolas",
   cover: "rialto", // the landmark the home screen shows
   twist: "🌊 Acqua alta! The water is rising", // what the race says when lap 2 begins
-  stars: 29,
+  stars: 25,
   fish: 3000,
   powers: {
     sits: ["Gondola", "🛶", "A gondola on wheels: hop in, and it rams the cat just ahead."],

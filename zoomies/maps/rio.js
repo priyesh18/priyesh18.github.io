@@ -325,7 +325,7 @@ export const RIO = {
   blurb: "the Lapa Arches, Copacabana and Sugarloaf",
   cover: "sugarloaf", // the landmark the home screen shows
   twist: "🎉 Sunset! Carnival is starting", // what the race says when lap 2 begins
-  stars: 17,
+  stars: 15,
   fish: 1800,
   powers: {
     sits: ["Yellow Tram", "🚋", "Hop on the little yellow tram: it rings, then rams the cat just ahead."],

@@ -1,5 +1,5 @@
 // Rewards, kept on this device in the wallet (localStorage "zoomies-wallet"). Pure: no DOM, no storage, so it's tested.
-//   wallet = { fish, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { [kind]: id or null } }
+//   wallet = { fish, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], losses: { [mapId]: solo races in a row not won }, worn: { [kind]: id or null } }
 // The best race's stars in each city add up to unlock the next city; fish buy cats and outfits (outfits.js) in the Wardrobe, or a city early.
 import { eachKind } from "./outfits.js";
 
@@ -15,7 +15,7 @@ export const MASTER = "76d38b06ca626da4324d1f7174fc288b7d5eb55a85320b289378d1f91
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const nextDay = (day) => { const [y, m, d] = day.split("-").map(Number); return dayOf(new Date(y, m - 1, d + 1)); };
 
-export const fresh = () => ({ fish: 0, day: null, streak: 0, master: false, best: {}, owned: [], worn: eachKind(() => null) });
+export const fresh = () => ({ fish: 0, day: null, streak: 0, master: false, best: {}, owned: [], losses: {}, worn: eachKind(() => null) });
 
 // Cats by their index in draw.js CATS: Ginger Tabby, Black Cat, Tuxedo and Calico are everyone's; the rest cost fish.
 export const CAT_PRICES = [0, 0, 800, 1200, 1000, 0, 0, 600];
@@ -45,6 +45,10 @@ export const cityItem = (map) => ({ id: `city-${map.id}`, kind: "city", price: m
 export const bestStars = (wallet, id) => Math.max(0, ...Object.values(wallet.best[id] ?? {}).map((b) => b.stars ?? 0));
 export const allStars = (wallet) => Object.keys(wallet.best).reduce((sum, id) => sum + bestStars(wallet, id), 0);
 export const isUnlocked = (wallet, map) => !!wallet.master || allStars(wallet) >= map.stars || wallet.owned.includes(cityItem(map).id);
+// How well a city's bots play in solo (sim.js level): from clumsy in the first city to smart (1) in the 16th, Beijing, and a
+// step clumsier for each race in a row you didn't win there. Cities added after it go past 1: the bots run a little faster.
+export const EASE = 0.15, LEVEL_STEP = 1 / 15;
+export const botLevel = (wallet, maps, map) => Math.max(0, maps.indexOf(map) * LEVEL_STEP - EASE * (wallet.losses[map.id] ?? 0));
 // Is today's first race (×2) still to come?
 export const dailyReady = (wallet, day) => wallet.day !== day;
 
@@ -59,7 +63,7 @@ export const wear = (wallet, kind, item) =>
 // The cat you race: the saved pick if you own it, else Ginger Tabby (a paid cat picked before cats cost fish).
 export const catFor = (wallet, saved) => (Number.isInteger(saved) && owns(wallet, CAT_SHOP[saved]) ? saved : 0);
 
-// A finished race: what it pays, and the wallet after. race = { map, laps, place, stars (0-3), fish, time, lap, medal (0-3) }.
+// A finished race: what it pays, and the wallet after. race = { map, laps, place, stars (0-3), fish, time, lap, medal (0-3), solo }.
 export function settle(wallet, race, day, maps) {
   const daily = dailyReady(wallet, day);
   const parts = { place: PLACE_FISH[race.place - 1] ?? 0, stars: race.stars * STAR_FISH, fish: race.fish };
@@ -72,6 +76,7 @@ export function settle(wallet, race, day, maps) {
   };
   const after = {
     ...wallet, fish: wallet.fish + total, day, streak,
+    losses: race.solo ? { ...wallet.losses, [race.map]: race.place === 1 ? 0 : (wallet.losses[race.map] ?? 0) + 1 } : wallet.losses,
     best: { ...wallet.best, [race.map]: { ...wallet.best[race.map], [race.laps]: best } },
   };
   return {

@@ -333,8 +333,8 @@ export const TOKYO = {
   blurb: "Shibuya, the Shinkansen and Tokyo Tower",
   cover: "tower", // the landmark the home screen shows
   twist: "🌸 A sakura storm blows in!", // what the race says when lap 2 begins
-  stars: 5,
-  fish: 600,
+  stars: 0,
+  fish: 0,
   powers: {
     milk: ["Ramen", "🍜", "A 1.5 s trail of spilled ramen broth that slows the cats behind."],
     sits: ["Delivery Bike", "🛵", "Hop on a delivery bike: it rings, then rams the cat just ahead."],

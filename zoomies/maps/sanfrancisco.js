@@ -369,7 +369,7 @@ export const SANFRANCISCO = {
   blurb: "the Golden Gate Bridge, the Painted Ladies and the pier",
   cover: "tower", // the landmark the home screen shows
   twist: "🌁 The fog rolls in under the Golden Gate!", // what the race says when lap 2 begins
-  stars: 26,
+  stars: 23,
   fish: 2700,
   powers: {
     milk: ["Clam Chowder", "🥣", "A 1.5 s trail of spilled clam chowder that slows the cats behind."],

@@ -397,7 +397,7 @@ export const SYDNEY = {
   blurb: "the Harbour Bridge, the Opera House and Bondi Beach",
   cover: "opera", // the landmark the home screen shows
   twist: "🎆 Evening falls: fireworks over the harbour!", // what the race says when lap 2 begins
-  stars: 23,
+  stars: 20,
   fish: 2400,
   powers: {
     milk: ["Mango Smoothie", "🥭", "A 1.5 s trail of spilled mango smoothie that slows the cats behind."],

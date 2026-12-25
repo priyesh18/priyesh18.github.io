@@ -413,7 +413,7 @@ export const CAPETOWN = {
   blurb: "Table Mountain, the Bo-Kaap and the penguins at Boulders",
   cover: "tower", // the landmark the home screen shows
   twist: "☁️ The tablecloth is pouring over Table Mountain!", // what the race says when lap 2 begins
-  stars: 38,
+  stars: 33,
   fish: 3900,
   powers: {
     sits: ["Safari Jeep", "🚙", "An open safari jeep: climb in, and it rams the cat just ahead."],

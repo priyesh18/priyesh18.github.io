@@ -393,7 +393,7 @@ export const BEIJING = {
   blurb: "the hutongs, the Temple of Heaven and a palace wall",
   cover: "temple", // the landmark the home screen shows
   twist: "🏮 Dusk falls: the red lanterns light up!", // what the race says when lap 2 begins
-  stars: 44,
+  stars: 38,
   fish: 4500,
   powers: {
     sits: ["Pedal Rickshaw", "🚲", "Hop in a pedal rickshaw: its bell rings, then it rams the cat just ahead."],

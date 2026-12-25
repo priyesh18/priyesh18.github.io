@@ -1,6 +1,6 @@
 import { ROWS } from "./tracks.js";
 import { MAPS, mapById, quickMap } from "./maps/index.js";
-import { load, settle, isUnlocked, bestStars, allStars, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
+import { load, settle, botLevel, isUnlocked, bestStars, allStars, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
 import { OUTFIT_KINDS, cleanOutfit } from "./outfits.js";
 import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
@@ -276,7 +276,7 @@ function startSolo() {
   leaveRoom();
   const cat = myCat(), others = CATS.map((_, i) => i).filter((i) => i !== cat).sort(() => Math.random() - 0.5).slice(0, 3);
   const autopilot = location.hash === "#autopilot"; // your cat runs like a bot: the e2e tests race to the results this way
-  const world = newWorld(soloMap(), [cat, ...others], (Math.random() * 2 ** 32) >>> 0, autopilot ? -1 : 0, soloLaps());
+  const map = soloMap(), world = newWorld(map, [cat, ...others], (Math.random() * 2 ** 32) >>> 0, autopilot ? -1 : 0, soloLaps(), botLevel(wallet(), MAPS, map));
   world.outfits = [myOutfit()];
   startWorld(world, 0);
 }
@@ -486,7 +486,7 @@ function results() {
     r.saved = true;
     r.medal = medal(place);
     r.stars = stars(r, w.laps, place);
-    const race = { map: w.track.id, laps: w.laps, place, stars: r.stars.filter(Boolean).length, fish: r.fish, time: r.done, lap: Math.min(...r.laps), medal: MEDALS[r.medal]?.rank ?? 0 };
+    const race = { solo: !online, map: w.track.id, laps: w.laps, place, stars: r.stars.filter(Boolean).length, fish: r.fish, time: r.done, lap: Math.min(...r.laps), medal: MEDALS[r.medal]?.rank ?? 0 };
     r.reward = settle(wallet(), race, dayOf(), MAPS);
     store.set("zoomies-wallet", r.reward.wallet);
     countPlay({ id: DEVICE, k: online ? "online" : "solo", city: w.track.id, laps: w.laps });

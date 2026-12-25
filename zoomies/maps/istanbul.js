@@ -372,7 +372,7 @@ export const ISTANBUL = {
   blurb: "the Galata Tower, the bazaar and a Bosphorus ferry",
   cover: "galata", // the landmark the home screen shows
   twist: "🌫️ Mist over the Bosphorus!", // what the race says when lap 2 begins
-  stars: 20,
+  stars: 18,
   fish: 2100,
   powers: {
     sits: ["Simit Cart", "🥯", "Hop on a simit cart: it rings, then rams the cat just ahead."],

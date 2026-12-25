@@ -412,7 +412,7 @@ export const AMSTERDAM = {
   blurb: "canal houses, houseboats and the Magere Brug",
   cover: "brug", // the landmark the home screen shows
   twist: "👑 King's Day! The canals turn orange", // what the race says when lap 2 begins
-  stars: 41,
+  stars: 35,
   fish: 4200,
   powers: {
     sits: ["Cargo Bike", "🚲", "Hop in the box of a cargo bike: it rams the cat just ahead."],

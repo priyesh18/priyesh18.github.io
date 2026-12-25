@@ -381,7 +381,7 @@ export const REYKJAVIK = {
   blurb: "tin roofs, Hallgrimskirkja and the northern lights",
   cover: "church", // the landmark the home screen shows
   twist: "🌌 Night falls: the northern lights are out!", // what the race says when lap 2 begins
-  stars: 32,
+  stars: 28,
   fish: 3300,
   powers: {
     sits: ["Snowmobile", "🛷", "Hop on a snowmobile: it revs, then rams the cat just ahead."],
