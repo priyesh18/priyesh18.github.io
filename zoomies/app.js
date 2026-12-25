@@ -1,7 +1,7 @@
 import { ROWS } from "./tracks.js";
 import { MAPS, mapById, quickMap } from "./maps/index.js";
 import { load, settle, isUnlocked, bestStars, allStars, dailyReady, dayOf, tryMaster, cityItem, owns, buy, wear, catFor, CAT_SHOP } from "./rewards.js";
-import { HATS, COLLARS, cleanOutfit } from "./outfits.js";
+import { OUTFIT_KINDS, cleanOutfit } from "./outfits.js";
 import { newWorld, makeRemote, step, inputsFor, placeOf, medal, stars, STARS, autoPauses, DT, T, LAPS, MIN_LAPS, MAX_LAPS, POWERS, powerOf, RUN, CAT_H } from "./sim.js";
 import { CATS, drawCat, drawWorld, drawCats, drawHud, fmt, howFar, shownX, stillT, fitCat, drawMapThumb, drawPodium } from "./draw.js";
 import { createFx, fxEvents, fxUpdate, fxUnder, fxOver, fxScreen, shakeOffset, fxPop, fxConfetti } from "./fx.js";
@@ -73,7 +73,7 @@ function catButtons(el, selected, taken, onPick) {
   }));
 }
 // pose: a personality pose by name. The cat is fitted to the canvas, long tails and raised paws included.
-// outfit: { hat, collar } it wears.
+// outfit: what it wears, ids by kind.
 function catCanvas(i, wd, ht, pose, outfit) {
   const cv = document.createElement("canvas"), dpr = devicePixelRatio || 1, st = { phase: 1, pose, t: stillT(pose), outfit };
   cv.width = wd * dpr; cv.height = ht * dpr;
@@ -215,8 +215,8 @@ function drawMe(cv, cat, wd, ht) {
   ctx.setTransform(fit.s * dpr, 0, 0, fit.s * dpr, 0, 0); drawCat(ctx, cat, fit.x, fit.y, st);
 }
 
-// ---- the Wardrobe: your cat in its outfit, and a shop of cats, hats and collars (bought with fish, kept in the wallet)
-let wardTab = "cats";
+// ---- the Wardrobe: your cat in its outfit, and a shop of cats and outfits (bought with fish, kept in the wallet)
+let wardTab = "cat"; // or a kind of outfit (outfits.js OUTFIT_KINDS)
 function openWardrobe() {
   show("wardrobe");
   const wal = wallet(), cat = myCat(), outfit = myOutfit();
@@ -224,10 +224,9 @@ function openWardrobe() {
   iconText($("wardFish"), "fish", wal.fish); $("wardFish").setAttribute("aria-label", `${wal.fish} fish`);
   drawMe($("wardCat"), cat, 180, 120);
   for (const b of $("wardTabs").children) b.setAttribute("aria-pressed", b.dataset.tab === wardTab);
-  const kind = wardTab === "hats" ? "hat" : "collar";
-  const cards = wardTab === "cats"
+  const cards = wardTab === "cat"
     ? CATS.map((c, i) => ({ item: CAT_SHOP[i], name: c.name, cat: i, outfit, on: i === cat }))
-    : (wardTab === "hats" ? HATS : COLLARS).map((o) => ({ item: o, name: o.name, cat, outfit: { ...outfit, [kind]: o.id }, on: outfit[kind] === o.id }));
+    : OUTFIT_KINDS[wardTab].map((o) => ({ item: o, name: o.name, cat, outfit: { ...outfit, [wardTab]: o.id }, on: outfit[wardTab] === o.id }));
   $("cats").replaceChildren(...cards.map((c) => shopCard(wal, c)));
 }
 function shopCard(wal, { item, name, cat, outfit, on }) {
@@ -845,7 +844,7 @@ $("joinForm").onsubmit = (e) => {
 $("name").onchange = () => { const n = $("name").value.trim().slice(0, 16); store.set("zoomies-name", n); online?.sock?.send({ type: "name", name: n }); };
 $("startRace").onclick = () => online?.sock.send({ type: "start" });
 $("wardrobeBtn").onclick = openWardrobe;
-for (const b of $("wardTabs").children) b.onclick = () => { wardTab = b.dataset.tab; openWardrobe(); };
+for (const b of $("wardTabs").children) b.onclick = () => { wardTab = b.dataset.tab; openWardrobe(); $("cats").scrollTop = 0; };
 // The master key: tap the logo 7 times for a code box; the same again turns it off. The code is checked against a hash (rewards.js).
 let logoTaps = [];
 $("logo").onclick = () => {

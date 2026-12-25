@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2a2150">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="version" content="783714332d83"><!-- tools/stamp.mjs fills it in when publishing -->
+<meta name="version" content="ce8c14beecfb"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -87,13 +87,15 @@
   .map .lock { position: relative; min-height: 0; display: grid; place-items: center; text-align: center; font-weight: 800; }
   .map .lock span { display: block; } .map .lock .ico[data-name=lock] { font-size: 28px; display: block; margin: 0 auto 2px; }
   /* the Wardrobe: your cat in its outfit beside the shop */
-  .ward { width: min(900px, 100%); display: grid; gap: 8px; }
-  .wardMain { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 10px; }
+  #wardrobe { grid-template-rows: minmax(0, 1fr); }
+  .ward { width: min(900px, 100%); height: min(470px, 100%); /* the same for every tab, so the tabs stay put */ display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .wardMain { min-height: 0; display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 10px; }
   .ward .me { background: var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 8px; }
   .ward .me canvas { width: 180px; height: 120px; max-width: 100%; }
   .ward .name { display: grid; gap: 2px; font-size: 13px; width: 100%; } .ward .name input { width: 100%; min-width: 0; }
-  .shop { display: grid; gap: 8px; align-content: start; }
-  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .shop { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  #wardTabs button { flex: 1 1 auto; min-width: 0; padding: 6px 5px; font-size: 14px; white-space: nowrap; } /* five on the smallest phone */
+  .items { min-height: 0; overflow: hidden auto; touch-action: pan-y; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; align-content: start; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .items .cat.own { cursor: pointer; }
   .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
@@ -295,8 +297,8 @@
     <div class="wardMain">
       <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label><a class="best" href="privacy.html#names">Name rules</a></div>
       <div class="shop">
-        <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cats"><i data-icon="cat"></i> Cats</button><button data-tab="hats"><i data-icon="hat"></i> Hats</button><button data-tab="collars"><i data-icon="collar"></i> Collars</button></div>
-        <div class="items" id="cats" role="group" aria-label="Cats, hats and collars"></div>
+        <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cat"><i data-icon="cat"></i> Cats</button><button data-tab="hat"><i data-icon="hat"></i> Hats</button><button data-tab="glasses"><i data-icon="glasses"></i> Glasses</button><button data-tab="collar"><i data-icon="collar"></i> Collars</button><button data-tab="back"><i data-icon="wings"></i> Back</button></div>
+        <div class="items" id="cats" role="group" aria-label="Cats and outfits"></div>
       </div>
     </div>
   </div>

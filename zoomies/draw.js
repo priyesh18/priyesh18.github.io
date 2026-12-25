@@ -2,7 +2,7 @@
 import { ROWS } from "./tracks.js";
 import { T, CAT_W, CAT_H, EFFECT, tile, placeOf } from "./sim.js";
 import { OUT, ell, poly, line, hash } from "./paint.js";
-import { drawOutfit } from "./outfits.js";
+import { drawOutfit, drawBack } from "./outfits.js";
 
 export { hash };
 
@@ -116,7 +116,7 @@ function poseOf(C, st, t, k, rt) {
 }
 
 // A cat facing right in its 30x26 box at (x, y). st: phase (run cycle), vy, ground, t and the status effects;
-// idle (the countdown), win (at rest past the line) or pose (a pose by name) pick a personality pose; outfit: { hat, collar } ids.
+// idle (the countdown), win (at rest past the line) or pose (a pose by name) pick a personality pose; outfit: ids by kind (outfits.js).
 // Cats and fish get a pale rim so they read on the dark skies and screens. It must follow the silhouette (a rim on
 // each shape would light up the body where the head overlaps it), so the drawing is painted into a scratch layer, its
 // silhouette filled pale and stamped round it at 8 small offsets, then the drawing goes on top. No blur filter: a
@@ -152,8 +152,9 @@ function rimmed(ctx, [u0, v0, u1, v1], paint) {
 }
 export function drawCat(ctx, cat, x, y, st = {}) {
   if (st.rim === false) return paintCat(ctx, cat, x, y, st);
-  // room for a hat and tail, more for a crane, a ride, a tumble or a victory pose
-  const big = st.pigeon || st.sits || (st.reactT ?? 99) < 1.2 || st.win || st.pose, S = big ? 40 : 16, U = big ? 60 : 24, D = big ? 20 : 8;
+  // room for a hat and tail, more for a tilt, a turn or a stretch, most for a crane, a ride, a tumble or a victory pose
+  const [S, U, D] = st.pigeon || st.sits || (st.reactT ?? 99) < 1.2 || st.win || st.pose ? [40, 60, 20]
+    : st.idle || st.stun || st.dizzy || st.laser || st.slow || st.zoom || st.landT < 0.18 ? [32, 36, 30] : [16, 28, 8];
   rimmed(ctx, [x - S, y - U, x + CAT_W + S, y + CAT_H + D], (c) => paintCat(c, cat, x, y, st));
 }
 function paintCat(ctx, cat, x, y, st = {}) {
@@ -245,6 +246,8 @@ function paintCat(ctx, cat, x, y, st = {}) {
     poly(ctx, [[B.len * 0.4, cy - 4], [B.len * 0.5, cy + 2], [B.len * 0.58, cy + 0.5], [B.len * 0.66, cy + 4.5], [B.len * 0.76, cy + 1.5], [B.len * 0.86, cy + 5], [B.len * 0.95, cy - 2]], C.chest);
   }
 
+  if (st.outfit?.back && !P.belly && !st.pigeon) { ctx.save(); ctx.translate(-1, cy); ctx.scale(sc, B.girth / 7.8); drawBack(ctx, st.outfit, t); ctx.restore(); } // not when lying on it, or under a bird
+
   // head and ears
   const [hx0, hy0] = headOf(cat), hr = B.head, q = hr / 8;
   ctx.save();
@@ -291,7 +294,7 @@ function paintCat(ctx, cat, x, y, st = {}) {
   if (P.tongue > 0.05) ell(ctx, 7.3, 4.2 + 1.6 * P.tongue, 1.3, 0.9 + 1.6 * P.tongue, "#e7708a");
   poly(ctx, [[7, 1.5], [8.6, 1.5], [7.8, 2.6]], "#e7708a");
   line(ctx, 7, 3, 14, 2, "rgba(255,255,255,.75)", 0.7); line(ctx, 7, 4, 14, 5, "rgba(255,255,255,.75)", 0.7);
-  drawOutfit(ctx, st.outfit); // hat and collar (outfits.js), in the head's frame so they move with it
+  drawOutfit(ctx, st.outfit); // hat, glasses and collar (outfits.js), in the head's frame so they move with it
   ctx.restore(); // head
   ctx.restore(); // body
   ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;

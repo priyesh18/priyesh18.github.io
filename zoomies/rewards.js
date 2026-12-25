@@ -1,6 +1,8 @@
 // Rewards, kept on this device in the wallet (localStorage "zoomies-wallet"). Pure: no DOM, no storage, so it's tested.
-//   wallet = { fish, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { hat, collar } }
+//   wallet = { fish, day, streak, master (the round it was turned on in, or false), best: { [mapId]: { [laps]: { race, lap, medal, stars } } }, owned: [id], worn: { [kind]: id or null } }
 // The best race's stars in each city add up to unlock the next city; fish buy cats and outfits (outfits.js) in the Wardrobe, or a city early.
+import { eachKind } from "./outfits.js";
+
 export const PLACE_FISH = [30, 20, 15, 10], STAR_FISH = 10;
 export const MASTER_FISH = 9999; // what the master key raised the fish to before rounds (master: true)
 // Raising this turns the master key off on every phone that has it on (load). Only when the owner asks for a reset,
@@ -13,7 +15,7 @@ export const MASTER = "76d38b06ca626da4324d1f7174fc288b7d5eb55a85320b289378d1f91
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const nextDay = (day) => { const [y, m, d] = day.split("-").map(Number); return dayOf(new Date(y, m - 1, d + 1)); };
 
-export const fresh = () => ({ fish: 0, day: null, streak: 0, master: false, best: {}, owned: [], worn: { hat: null, collar: null } });
+export const fresh = () => ({ fish: 0, day: null, streak: 0, master: false, best: {}, owned: [], worn: eachKind(() => null) });
 
 // Cats by their index in draw.js CATS: Ginger Tabby, Black Cat, Tuxedo and Calico are everyone's; the rest cost fish.
 export const CAT_PRICES = [0, 0, 800, 1200, 1000, 0, 0, 600];
@@ -29,7 +31,7 @@ export function load(stored, oldBest) {
   if (stored && typeof stored === "object") {
     const { stars, ...rest } = stored, had = Array.isArray(stored.owned) ? stored.owned.filter((id) => typeof id === "string") : [];
     const owned = [...new Set([...had, ...openedBefore(stars)])];
-    const w = { ...fresh(), ...rest, best: stored.best ?? {}, owned, worn: { hat: stored.worn?.hat ?? null, collar: stored.worn?.collar ?? null } };
+    const w = { ...fresh(), ...rest, best: stored.best ?? {}, owned, worn: eachKind((kind) => stored.worn?.[kind] ?? null) };
     return w.master && w.master !== MASTER_ROUND ? lock(w) : w;
   }
   const w = fresh();
@@ -51,7 +53,7 @@ export const owns = (wallet, item) => !!item && (wallet.master || !item.price ||
 // The wallet after buying item, or null: already owned, or not enough fish (never goes below 0).
 export const buy = (wallet, item) =>
   !item || owns(wallet, item) || !(wallet.fish >= item.price) ? null : { ...wallet, fish: wallet.fish - item.price, owned: [...wallet.owned, item.id] };
-// Put on an owned hat or collar (item null takes it off), or null if it isn't owned.
+// Put on an owned outfit item (item null takes it off), or null if it isn't owned.
 export const wear = (wallet, kind, item) =>
   item && (item.kind !== kind || !owns(wallet, item)) ? null : { ...wallet, worn: { ...wallet.worn, [kind]: item?.id ?? null } };
 // The cat you race: the saved pick if you own it, else Ginger Tabby (a paid cat picked before cats cost fish).
@@ -86,7 +88,7 @@ const lock = (wallet) => {
   const kept = (id) => (wallet.owned.includes(id) ? id : null);
   return {
     ...wallet, master: false, fish: wallet.master === true ? Math.max(0, wallet.fish - MASTER_FISH) : wallet.fish,
-    worn: { hat: kept(wallet.worn.hat), collar: kept(wallet.worn.collar) },
+    worn: eachKind((kind) => kept(wallet.worn[kind])),
   };
 };
 
