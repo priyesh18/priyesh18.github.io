@@ -489,7 +489,7 @@ function results() {
     const race = { solo: !online, map: w.track.id, laps: w.laps, place, stars: r.stars.filter(Boolean).length, fish: r.fish, time: r.done, lap: Math.min(...r.laps), medal: MEDALS[r.medal]?.rank ?? 0 };
     r.reward = settle(wallet(), race, dayOf(), MAPS);
     store.set("zoomies-wallet", r.reward.wallet);
-    countPlay({ id: DEVICE, k: online ? "online" : "solo", city: w.track.id, laps: w.laps });
+    countPlay({ id: DEVICE, k: online ? "online" : "solo", city: w.track.id, laps: w.laps, ...(online ? {} : { place, eased: w.level < botLevel({ losses: {} }, MAPS, w.track) }) });
     r.record = r.reward.record; r.newBest = r.reward.newBest;
   }
   stopMusic();

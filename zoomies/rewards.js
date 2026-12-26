@@ -47,8 +47,9 @@ export const allStars = (wallet) => Object.keys(wallet.best).reduce((sum, id) =>
 export const isUnlocked = (wallet, map) => !!wallet.master || allStars(wallet) >= map.stars || wallet.owned.includes(cityItem(map).id);
 // How well a city's bots play in solo (sim.js level): from clumsy in the first city to smart (1) in the 16th, Beijing, and a
 // step clumsier for each race in a row you didn't win there. Cities added after it go past 1: the bots run a little faster.
+// A map's nudge (optional) adds to its level, for a city that comes out easier than the one before (tools/balance.mjs).
 export const EASE = 0.15, LEVEL_STEP = 1 / 15;
-export const botLevel = (wallet, maps, map) => Math.max(0, maps.indexOf(map) * LEVEL_STEP - EASE * (wallet.losses[map.id] ?? 0));
+export const botLevel = (wallet, maps, map) => Math.max(0, maps.indexOf(map) * LEVEL_STEP + (map.nudge ?? 0) - EASE * (wallet.losses[map.id] ?? 0));
 // Is today's first race (×2) still to come?
 export const dailyReady = (wallet, day) => wallet.day !== day;
 
