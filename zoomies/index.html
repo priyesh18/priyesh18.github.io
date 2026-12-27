@@ -10,7 +10,8 @@
 <meta name="theme-color" content="#2a2150">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="version" content="48b8f413aadb"><!-- tools/stamp.mjs fills it in when publishing -->
+<link rel="preload" href="lilita.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="version" content="3c86a59c4514"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -66,41 +67,52 @@
   .reward .total { font-size: 22px; color: #8fd0f0; } .reward .total.done { animation: pop .35s ease both; }
   .reward .chip { color: var(--accent); background: rgba(255,210,63,.14); border-radius: 999px; padding: 2px 10px; font-size: 15px; }
   .reward .chip:empty { display: none; } .reward .chip.pop { animation: pop .25s ease both; }
-  .reward .end { color: var(--accent); font-size: 15px; }
+  .reward .end:empty { display: none; } .reward .end { color: var(--accent); font-size: 15px; }
   #key { font: inherit; width: 7em; color: var(--ink); background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: 4px 8px; }
   .pill { background: var(--card); border-radius: 999px; padding: 5px 12px; font-weight: 800; white-space: nowrap; }
-  .homeMain { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 10px; min-height: 0; }
-  .home .me { background: var(--card); border: 0; border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; min-height: 0; }
+  .homeMain { display: grid; grid-template: minmax(0, 1fr) / minmax(120px, 160px) 1fr; gap: 10px; min-height: 0; }
+  .home .me { background: var(--card); border: 0; border-radius: 16px; padding: 5px 8px; display: grid; justify-items: center; align-content: center; gap: 2px; text-align: center; min-height: 0; }
   .home .me canvas { width: 120px; height: 80px; } .home .me small { color: var(--muted); font-size: 12px; } .home .me .ghost { padding: 6px 12px; }
   .maps { display: grid; grid-auto-flow: column; grid-auto-columns: 36%; gap: 10px; min-height: 0; min-width: 0; } /* a slice of the next city shows, so it's clear there are more */
   .maps, #lobbyMap { overflow: auto hidden; touch-action: pan-x; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
   #lobby .panel { grid-template-columns: minmax(0, 1fr); } /* the row of cities scrolls instead of stretching the room */
   #lobbyMap { flex: 1 1 0; min-width: 0; } /* Laps stays beside it */ #lobbyMap > * { flex: none; }
+  .tour { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; min-width: 0; min-height: 0; } .tour .maps { scrollbar-width: none; } .tour .maps::-webkit-scrollbar { display: none; }
+  .stops { position: relative; display: flex; justify-content: space-between; padding: 3px 6px; } /* the whole tour: a dot a city, and a frame round the ones in view */
+  .stops i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.28); } .stops i.open { background: #fff; } .stops i.won { background: var(--accent); }
+  .stops b { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); will-change: transform; }
   .map { position: relative; border-radius: 16px; overflow: hidden; background: #1d1530; border: 3px solid transparent; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; text-align: left; min-height: 0; }
   .map[aria-pressed="true"] { border-color: var(--accent); }
   .map canvas, .map .lock { grid-area: 1 / 1; min-width: 0; } /* the lock sits on the picture, whatever the label's height */
   .map canvas { width: 100%; height: 0; min-height: 100%; display: block; object-fit: cover; } /* fills the height left over, never asks for its own */
   .map .label { grid-area: 2 / 1; padding: 5px 10px 7px; background: rgba(20,14,40,.85); display: grid; gap: 1px; }
   .map .won { grid-area: 1 / 1; place-self: start end; position: relative; margin: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(20,14,40,.85); font-size: 14px; white-space: nowrap; }
-  .map .label small { color: var(--muted); font-size: 12px; }
-  .map.locked canvas { filter: grayscale(.85) brightness(.45); }
-  .map .lock { position: relative; min-height: 0; display: grid; place-items: center; text-align: center; font-weight: 800; }
-  .map .lock span { display: block; } .map .lock .ico[data-name=lock] { font-size: 28px; display: block; margin: 0 auto 2px; }
+  .map .no { grid-area: 1 / 1; place-self: start; position: relative; margin: 6px; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: rgba(20,14,40,.85); font-size: 13px; font-weight: 800; text-align: center; }
+  .map .label small { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two lines at most, or the picture shrinks */
+  .map.locked canvas { filter: saturate(.8) brightness(.72); } /* dimmed, but you can see what you're racing for */
+  .map .lock { position: relative; min-height: 0; display: grid; align-content: end; text-align: center; font-weight: 800; } /* a strip along the foot of the picture, the lock in its corner */
+  .map .lock > span { background: rgba(14,9,32,.84); padding: 5px 8px 7px; }
+  .map .lock span { display: block; } .map .lock .ico[data-name=lock] { font-size: 26px; position: absolute; top: 6px; right: 8px; }
   /* the Wardrobe: your cat in its outfit beside the shop */
-  #wardrobe { grid-template-rows: minmax(0, 1fr); }
+  #menu, #wardrobe { grid-template-rows: minmax(0, 1fr); } /* as tall as the screen, not as what's in them */
   .ward { width: min(900px, 100%); height: min(470px, 100%); /* the same for every tab, so the tabs stay put */ display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
-  .wardMain { min-height: 0; display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 10px; }
-  .ward .me { background: var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 8px; }
-  .ward .me canvas { width: 180px; height: 120px; max-width: 100%; }
+  .wardMain { min-height: 0; display: grid; grid-template-columns: clamp(170px, 28%, 260px) minmax(0, 1fr); gap: 10px; }
+  .ward .me { background: radial-gradient(ellipse 60% 34% at 50% 44%, rgba(255,210,63,.2), transparent), var(--card); border-radius: 16px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 8px; }
+  .ward .me canvas { width: 100%; max-width: 240px; height: auto; aspect-ratio: 3 / 2; }
+  #trying { min-height: 1.35em; font-size: 13px; font-weight: 800; color: var(--accent); text-align: center; }
   .ward .name { display: grid; gap: 2px; font-size: 13px; width: 100%; } .ward .name input { width: 100%; min-width: 0; }
   .shop { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
   #wardTabs button { flex: 1 1 auto; min-width: 0; padding: 6px 5px; font-size: 14px; white-space: nowrap; } /* five on the smallest phone */
   .items { min-height: 0; overflow: hidden auto; touch-action: pan-y; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; align-content: start; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .items .cat { padding: 4px 4px 6px; } .items .cat canvas { width: 100%; height: 52px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.07); } /* a window onto the item */
   .items .cat.own { cursor: pointer; }
+  .items .cat.trying { border-color: #fff; border-style: dashed; }
   .items .cat.on { border-color: var(--accent); background: rgba(255,210,63,.14); }
   .act { background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 3px 10px; margin-top: 2px; font-weight: 800; font-size: 12px; white-space: nowrap; }
-  .map .lock .cost { white-space: nowrap; font-size: clamp(12px, 1.8vw, 15px); } .map .lock .act { margin-top: 8px; padding: 7px 10px; font-size: 14px; }
+  .map .lock .cost { white-space: nowrap; font-size: clamp(12px, 1.8vw, 15px); } .map .lock .act { padding: 7px 10px; font-size: 14px; }
+  .map .lock > span:has(.act) .bar { display: none; } .map .lock > span:has(.act) .cost { position: absolute; top: 6px; right: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(20,14,40,.85); font-size: 13px; } /* the button has the strip to itself */
   /* a message takes the place of your best: a line of its own made the smallest phones scroll */
+  #best { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #laps, #menuErr ~ a { flex: none; } /* one line on any phone: your best gives way */
   #menuErr { color: #ffb0a6; flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; } #menuErr:not(:empty) ~ #best, #menuErr:not(:empty) ~ .grow { display: none; }
   .act.buy { background: var(--accent); color: #2a1a00; }
   .act:disabled { opacity: .75; cursor: default; }
@@ -126,32 +138,39 @@
   #cards canvas { width: 100%; height: 232px; max-height: 100%; border-radius: 16px; object-fit: cover; display: block; }
   #cards p { margin: 0; color: var(--muted); } #cards b { display: block; color: var(--ink); font-size: 20px; }
   #dots { display: flex; gap: 8px; } #dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.25); } #dots .on { background: var(--accent); }
-  #guide { grid-template-rows: minmax(0, 1fr); } #guide .panel { max-height: 100%; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); } /* the list scrolls, the page doesn't */
+  #guide { grid-template-rows: minmax(0, 1fr); } #guide .panel { max-height: 100%; min-height: 0; grid-template-rows: auto auto auto minmax(0, 1fr); } /* the list scrolls, the page doesn't */
   #tips { overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
   .tips small { display: block; color: var(--muted); }
-  .tips li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
-  .tips li span { font-size: 22px; flex: none; }
+  .tips li { display: flex; gap: 10px; align-items: center; font-size: 14px; background: var(--card); border-radius: 12px; padding: 6px 10px; }
+  .tips li > span { font-size: 24px; flex: none; width: 1.4em; text-align: center; }
+  .goals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, auto); gap: 8px; }
+  .goals li { display: flex; gap: 8px; align-items: center; font-size: 13px; line-height: 1.2; background: rgba(255,210,63,.14); border-radius: 12px; padding: 6px 10px; } .goals .ico { font-size: 22px; } .goals b { display: block; color: var(--accent); }
+  @media (pointer: coarse) { .keys { display: none; } }
   .tips b { display: block; }
   .mute .q { font-size: 22px; font-weight: 900; color: var(--ink); }
   .mute.inline { position: relative; top: auto; right: auto; flex: none; vertical-align: middle; font-size: 18px; width: 40px; height: 40px; }
   .mute.inline::after { content: ""; position: absolute; inset: -6px -5px; border-radius: 50%; } /* a full-size tap target round a small button */
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pad {
-    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: var(--pad); height: var(--pad); border-radius: 50%;
+    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: var(--pad); height: var(--pad); border-radius: 30px;
     --pad: clamp(112px, 30vh, 160px); /* big thumb targets that grow with the screen */
-    border: 3px solid rgba(255,255,255,.75); background: rgba(30,20,60,.35); color: #fff; font-weight: 800;
-    display: grid; place-items: center; text-align: center; line-height: 1.1; touch-action: none; padding: 6px;
+    --gap: calc(var(--pad) * .24); /* what you see is smaller than what you can tap, and sits in the corner */
+    border: 0; background: none; color: #fff; font-weight: 800; text-shadow: 0 1px 3px #1d1530, 0 0 2px #1d1530;
+    display: grid; place-items: center; text-align: center; line-height: 1.1; touch-action: none; padding: var(--gap) 0 0;
   }
-  .pad:active, .pad.on { background: rgba(255,255,255,.3); }
+  .pad::before { content: ""; position: absolute; z-index: -1; inset: var(--gap) 0 0; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: rgba(30,20,60,.55); }
+  .pad { isolation: isolate; } #jump { padding-right: var(--gap); } #jump::before { right: var(--gap); } #power { padding-left: var(--gap); } #power::before { left: var(--gap); }
+  .pad:active::before, .pad.on::before { background: rgba(120,105,170,.7); }
   #jump { left: max(18px, env(safe-area-inset-left)); font-size: 19px; }
-  #power { right: max(18px, env(safe-area-inset-right)); font-size: 13px; }
-  #power .icon { font-size: 44px; display: block; }
-  #power:disabled { opacity: .4; }
-  #power.ready { border-color: var(--accent); box-shadow: 0 0 18px var(--accent); }
+  #power { right: max(18px, env(safe-area-inset-right)); font-size: 12px; }
+  #power .icon { font-size: 34px; display: block; } #powerName { max-width: 66px; font-size: .95em; line-height: 1; }
+  #power:disabled { font-size: 14px; } #power:disabled .icon { display: none; } #power:disabled::before { border: 2px dashed rgba(255,255,255,.5); background: rgba(30,20,60,.4); }
+  #power.ready::before { border-color: var(--accent); box-shadow: 0 0 18px var(--accent); }
   #power.ready .icon { animation: bob .6s ease-in-out infinite alternate; }
-  #power.spin { border-color: #fff; transform: scale(1.08); }
+  #power.spin { transform: scale(1.08); }
   @keyframes bob { to { transform: translateY(-4px) scale(1.12); } }
-  #jump.mash { border-color: var(--hot); background: rgba(255,107,107,.35); box-shadow: 0 0 22px var(--hot); font-size: 22px; animation: beat .28s ease-in-out infinite alternate; }
+  #jump.mash::before { border-color: var(--hot); background: rgba(190,50,60,.7); box-shadow: 0 0 22px var(--hot); }
+  #jump.mash { font-size: 20px; animation: beat .28s ease-in-out infinite alternate; }
   #jump.stunned { opacity: .4; }
   @keyframes beat { to { transform: scale(1.12); } }
 
@@ -162,7 +181,11 @@
   td:first-child { font-weight: 800; width: 3em; }
   tr.me td { color: var(--accent); font-weight: 800; }
   td canvas { width: 45px; height: 30px; vertical-align: middle; margin: -6px 6px -6px 0; }
-  #medal { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .resHead { display: grid; grid-template-columns: 1fr minmax(0, auto); gap: 12px; align-items: center; }
+  .resHead .reward { flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; text-align: right; max-width: 330px; } .resHead .total { font-size: 28px; }
+  #medal { display: flex; gap: 14px; align-items: center; background: var(--card); border-radius: 16px; padding: 8px 16px; } #medal:empty { display: none; }
+  #medal .name { flex: 1; } /* the stars sit at the far end */
+  #results .row .big { flex: 1; } 
   #medal .stamp { font-size: 56px; line-height: 1; animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) .3s both; }
   #medal .name { font-weight: 800; font-size: 20px; }
   #medal .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
@@ -185,7 +208,12 @@
   .err { color: var(--hot); font-weight: 700; margin: 0; }
   .err:empty { display: none; }
   .code { color: var(--accent); letter-spacing: .1em; }
-  .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } /* the race's four seats */
+  .people .free { background: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); justify-content: center; min-height: 52px; } .people .free .ico { opacity: .6; }
+  /* the room's cities: each with its picture, its name on a strip along the foot */
+  #lobbyMap button { position: relative; width: 116px; height: 66px; padding: 0; border-radius: 12px; overflow: hidden; font-size: 13px; display: grid; align-content: end; background: #1d1530; }
+  #lobbyMap button { isolation: isolate; } #lobbyMap canvas { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #lobbyMap button { display: block; padding: 39px 4px 0; text-align: left; white-space: nowrap; } #lobbyMap button::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 24px; background: #1d1530; }
   .people li { background: var(--card); border-radius: 14px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
   .people li.gone { opacity: .45; }
   .people li:has(button) { padding: 0; }
@@ -193,9 +221,10 @@
   .people button { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 100%; min-height: 44px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-radius: 14px; }
   .people button:focus-visible { outline: 3px solid var(--accent); }
   .people button svg { position: absolute; top: 6px; right: 7px; width: 15px; height: 15px; color: var(--muted); }
+  .foot { flex-wrap: nowrap; min-height: 44px; } .foot .sub { flex: 1; min-width: 0; } .foot .big { flex: none; }
   dialog { max-width: 440px; border: 0; border-radius: 18px; padding: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 8px 40px rgba(0,0,0,.5); }
   dialog::backdrop { background: rgba(28, 20, 56, .82); }
-  dialog h1 { font-size: 26px; overflow-wrap: anywhere; } dialog .sub { margin: 8px 0 16px; } dialog a.big { text-decoration: none; }
+  dialog h1 { font-size: 26px; overflow-wrap: anywhere; } dialog .sub { margin: 8px 0 16px; } dialog a { text-decoration: none; }
   .people canvas { width: 60px; height: 40px; flex: none; }
   .people small { display: block; color: var(--muted); font-weight: 400; }
   .cats.small { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -214,21 +243,102 @@
     .cat canvas { width: 60px; height: 40px; }
     .cats { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
     .home .me canvas { width: 96px; height: 64px; }
-    .ward .me canvas { width: 150px; height: 100px; } .ward .me { gap: 4px; } .items, .wardMain { gap: 6px; } .shop { gap: 6px; }
+    .ward .me { gap: 4px; } .items .cat { padding: 2px 4px 3px; } .items .cat canvas { height: 40px; } .items, .wardMain { gap: 6px; } .shop { gap: 6px; }
     .name input, #code { padding: 6px 10px; }
     .big { padding: 8px 20px; font-size: 16px; }
     .ghost { padding: 8px 16px; }
     #medal .stamp { font-size: 40px; }
-    #medal .star { font-size: 26px; }
+    #medal .star { font-size: 32px; } #medal { padding: 4px 14px; }
     td { padding: 3px 8px; }
-    #podium { height: 128px; }
-    .tips { gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-    .tips li { font-size: 12px; }
-    .tips li span { font-size: 18px; }
+    #podium { height: 134px; }
+    .tips { gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tips li, .goals li { font-size: 12px; } .goals { gap: 6px; }
     .people canvas { width: 45px; height: 30px; }
   }
   /* the smallest phones: the play row, code box included, stays on one line */
   @media (max-width: 700px) { .standingsRow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 6px; } td { padding: 3px 5px; } .home .playRow { gap: 6px; } .home .big { padding: 8px 12px; } .home .ghost { padding: 8px 10px; } .home #code { width: 6em; } }
+
+  /* ---- The look: the city behind everything, and stickers on it: cream or bright, a dark outline, a lip underneath, like the cats. */
+  @font-face { font-family: "Lilita One"; src: url(lilita.woff2) format("woff2"); font-display: swap; }
+  /* Colours, one job each: leaf = go (play, buy, next, start); sky = the other big action; sun = picked, or a reward; grape = getting
+     around; paper = something to read or pick; mist = locked or resting. Space comes in 4, 8, 12, 16 and 24; corners are 16 (cards), 12 (in cards) or round. */
+  :root { --line: #1d1530; --night: #140d2c; --paper: #fff6e3; --ink2: #5a4d7a; --mist: #dcd3ea; --grape: #4b3a8c; --sun: #ffd23f; --sun-lip: #e09a1f; --sun-pale: #ffe08a; --leaf: #6fe36b; --leaf-lip: #35ab46; --sky: #62c4f9; --sky-lip: #2b8fd0; --edge: 24px; --display: "Lilita One", ui-rounded, system-ui, sans-serif; font-synthesis: none; }
+  #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; }
+  h1, h2, .big, .ghost, .pill, .laps, #loading b, .code, .map .label b, .map .no, .act, .pad, #medal .name, .reward, .record { font-family: var(--display); font-weight: 400; letter-spacing: .01em; }
+  #menu { background: linear-gradient(rgba(20,13,44,.9), rgba(20,13,44,.72) 44px, rgba(20,13,44,0) 76px); }
+  #wardrobe, #lobby, #search { background: linear-gradient(rgba(34,22,74,.86), rgba(20,13,44,.9)); } #guide, #tutorial { background: linear-gradient(#3a2b78, #1a1138); }
+  #results { background: repeating-conic-gradient(from 5deg at 21% 62%, rgba(120,95,210,.2) 0 10deg, transparent 10deg 20deg), rgba(28,20,56,.88); }
+  #wardrobe .sub, #lobby .sub, #search .sub, #guide .sub, #tutorial .sub, #cards p, .home .best { color: #e6def8; }
+  h1 { font-size: clamp(32px, 7vh, 46px); line-height: 1.05; }
+
+  .big, .ghost, .act.buy { border: 3px solid var(--line); color: var(--line); }
+  .big { --c: var(--sky); --lip: var(--sky-lip); background: var(--c); font-size: 20px; padding: 8px 24px 12px; box-shadow: 0 3px 0 var(--line), inset 0 -5px 0 var(--lip), inset 0 3px 0 rgba(255,255,255,.55); }
+  .big.alt { --c: var(--leaf); --lip: var(--leaf-lip); background: var(--c); box-shadow: 0 3px 0 var(--line), inset 0 -5px 0 var(--lip), inset 0 3px 0 rgba(255,255,255,.55); }
+  .big:active, .big.alt:active { transform: translateY(3px); box-shadow: inset 0 -3px 0 var(--lip), inset 0 3px 0 rgba(255,255,255,.55); }
+  .ghost { background: var(--grape); color: #fff; font-size: 17px; padding: 8px 16px; box-shadow: 0 3px 0 var(--line), inset 0 2px 0 rgba(255,255,255,.22); }
+  .ghost:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.22); }
+  .pill { background: var(--line); font-size: 18px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); }
+  .mute.inline { background: var(--grape); border: 3px solid var(--line); box-shadow: 0 2px 0 var(--line), inset 0 2px 0 rgba(255,255,255,.22); }
+  .laps button { border: 3px solid var(--line); background: var(--paper); color: var(--line); font-weight: 400; } .laps button[aria-pressed="true"] { background: var(--sun); border-color: var(--line); box-shadow: inset 0 -3px 0 var(--sun-lip); }
+  .name input, #code { background: #fff; color: var(--line); border: 3px solid var(--line); } #code::placeholder, .name input::placeholder { color: var(--ink2); }
+  .name input:focus, #code:focus { border-color: var(--sun-lip); }
+
+  /* every screen: the same edge, its title in the same place, filling the height */
+  #menu, #wardrobe, #lobby, #guide, #tutorial, #results { padding: 16px calc(var(--edge) + env(safe-area-inset-right)) 16px calc(var(--edge) + env(safe-area-inset-left)); }
+  .panel, .ward { width: min(920px, 100%); gap: 12px; } .top { min-height: 44px; gap: 8px; } .row { gap: 8px; }
+  #lobby, #guide { grid-template-rows: minmax(0, 1fr); } #lobby .panel { height: 100%; max-height: 480px; align-content: space-between; } .ward { height: min(480px, 100%); }
+  .cat, .map, #medal, #standings, #go, .ward .me { border-radius: 16px; } .tips li, .goals li, .people .who, .people .free, .people button { border-radius: 16px; }
+  .cats, .people, .goals, .items { gap: 8px; } .tips { gap: 8px; } .tips li, .goals li { padding: 8px 12px; gap: 12px; } .wardMain { gap: 12px; } .ward .me { padding: 12px; }
+
+  /* cream cards */
+  .cat, .tips li, .goals li, .people .who, #medal, #standings, #go, .home .me .ghost { background: var(--paper); color: var(--line); border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .cat small, .tips small, .people small, #medal small, #go small, #cityBlurb { color: var(--ink2); }
+  .cat[aria-pressed="true"], .items .cat.on { background: var(--sun); border-color: var(--line); } .cat:disabled { color: var(--ink2); background: var(--mist); }
+  .items .cat.trying { border: 3px dashed var(--line); background: var(--sun-pale); } .items .cat canvas { background: var(--mist); border-radius: 12px; } .items .cat.on canvas { background: var(--sun-pale); }
+  #lobbyMap button { border-radius: 12px; color: #fff; background: var(--line); } #lobbyMap button[aria-pressed="true"] { border-color: var(--accent); background: var(--line); box-shadow: none; } #lobbyMap .ico { margin-right: 2px; }
+  .items, .tips { padding-bottom: 4px; }
+  .act { background: var(--grape); color: #fff; font-size: 14px; } .act.buy { background: var(--leaf); border-width: 2px; padding: 2px 12px; } .act { position: relative; } .act::after { content: ""; position: absolute; inset: -10px -14px -8px; } /* a thumb-sized target round a small price */ .act:disabled { opacity: 1; background: var(--mist); color: var(--ink2); }
+  .goals b { color: var(--line); } .goals li { background: var(--sun-pale); }
+  .people .free { background: rgba(20,13,44,.45); box-shadow: inset 0 0 0 3px rgba(255,255,255,.3); color: #fff; } .people .free small { color: #fff; font-size: 14px; }
+  .people button svg { color: var(--ink2); }
+  #cards canvas { border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); } #cards b { font-family: var(--display); font-weight: 400; font-size: 24px; }
+  dialog { border: 3px solid var(--line); background: #35286b; }
+
+  /* the wardrobe's stage */
+  .ward .me { border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); color: var(--line); background: repeating-conic-gradient(from 6deg at 50% 38%, var(--sun-pale) 0 12deg, var(--sun) 12deg 24deg); }
+  .ward .name, .ward .me .best { color: var(--line); } #trying { font: 400 17px/1.2 var(--display); color: var(--line); min-height: 1.2em; }
+
+  /* results */
+  #medal .name { font-size: 24px; color: var(--line); } #medal .name small { font: 14px ui-rounded, system-ui, sans-serif; color: var(--ink2); } #medal .star, #medal .star small { color: var(--line); } #medal .star.off small { color: var(--ink2); }
+  #standings { border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; } #standings tr:last-child td { border-bottom: 0; } #standings td { border-color: rgba(29,21,48,.14); } tr.me td { color: var(--line); background: var(--sun); }
+
+  /* home: your cat in its city, the city's card with PLAY on it, the tour along the foot */
+  .home { grid-template-rows: auto minmax(0, 1fr) auto auto; max-height: none; width: 100%; max-width: 1180px; }
+  .stage { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; min-height: 0; }
+  .home .me { background: none; padding: 0; border-radius: 16px; align-content: end; gap: 0; min-width: 0; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+  .home .me canvas { width: auto; height: 100%; min-height: 0; aspect-ratio: 3 / 2; } .home .me .ghost { font-size: 16px; padding: 4px 14px 5px; white-space: nowrap; margin-top: 2px; } .home .me small { display: none; }
+  #go { width: min(390px, 54%); padding: 12px 16px 16px; display: grid; gap: 4px; }
+  #go h2 { margin: 0; font-size: 28px; line-height: 1.1; } #go .top { min-height: 0; gap: 8px; } #go .top:last-child { gap: 12px; } #cityStars { font-size: 20px; white-space: nowrap; } #cityBlurb { font-size: 14px; line-height: 1.2; margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #play { flex: 1; font-size: 30px; padding: 8px 12px 12px; line-height: 1; } #go .laps { flex: none; } #go .laps span { font-size: 17px; }
+  .home .maps { height: 100px; grid-auto-columns: 27%; } .home .map { border-color: var(--line); border-radius: 14px; } .home .map[aria-pressed="true"] { border-color: var(--accent); }
+  .home .map .label { padding: 2px 8px 3px; background: var(--line); } .home .map .label b { font-size: 16px; white-space: nowrap; }
+  .home .map .no, .home .map .won { margin: 4px; padding: 0 6px; font-size: 13px; background: var(--line); } .home .map .lock > span { padding: 2px 4px 3px; } .home .map .lock .ico[data-name=lock] { font-size: 20px; top: 4px; right: 5px; }
+  .home .map .bar { display: none; } .home .map .lock .cost { font-size: 13px; } .home .map .lock .act { margin: 0; padding: 2px 10px 3px; font-size: 14px; }
+  .home .map .lock > span:has(.act) .cost { top: 4px; right: 4px; padding: 0 6px; }
+  #joinForm, .home #joinForm #code { flex: none; } #best { flex: 0 1 auto; }
+  .home .playRow .ghost, .home .playRow .big { font-size: 17px; padding: 8px 16px; } .home .playRow .big { padding: 4px 16px 8px; } #quick small { font: 12px/1.1 ui-rounded, system-ui, sans-serif; font-weight: 700; } #menuErr { font-size: 13px; }
+  @media (max-height: 500px) {
+    #menu, #wardrobe, #lobby, #guide, #tutorial, #results { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    #menu { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 30px; } .panel, .ward, .home { gap: 8px; } .top { min-height: 40px; } .laps button { padding: 4px 8px; }
+    .home .maps { height: 84px; } #go { padding: 8px 12px 12px; gap: 2px; } #cityBlurb { font-size: 12.5px; } #play { font-size: 26px; padding: 8px 12px 10px; } #medal { padding: 4px 16px; } #medal .name { font-size: 20px; } .tips li, .goals li { padding: 4px 12px; gap: 8px; }
+    .wardMain, .shop { gap: 8px; } .items .cat { padding: 2px 4px 4px; gap: 1px; } .items .cat canvas { height: 36px; object-fit: contain; } .items .act { font-size: 13px; line-height: 1.2; padding: 1px 12px 2px; margin: 0; }
+  }
+  @media (max-width: 760px) { .home .playRow { gap: 6px; } .home .playRow .ghost, .home .playRow .big { font-size: 15px; padding-left: 10px; padding-right: 10px; } .home #code { width: 5.4em; } #go { width: 60%; } #play { font-size: 26px; } }
+  @media (min-width: 1000px) and (min-height: 640px) { .home .maps { height: 132px; } .home .me canvas { max-height: 210px; align-self: end; } }
+
+  /* tablets and computers: the same screens, larger, instead of small in the middle (app.js paints their pictures sharper to match) */
+  @media (min-width: 1000px) and (min-height: 640px) { .home, .ward, .panel { zoom: 1.35; } .home { max-width: 100%; } #guide .panel, #tutorial .panel { max-height: 100%; } }
 
   #rotate { display: none; position: fixed; inset: 0; z-index: 9; background: var(--bg); place-items: center; text-align: center; padding: 24px; }
   #rotate p { max-width: 300px; margin: 14px auto 0; }
@@ -266,6 +376,7 @@
   }
   setTimeout(slowLoad, 15000, "This is taking a while.");
 </script>
+<canvas id="backdrop" aria-hidden="true"></canvas>
 <section id="menu" aria-label="Main menu">
   <div class="home">
     <div class="top">
@@ -274,19 +385,23 @@
       <span class="pill" id="starsPill"></span><span class="pill" id="fishPill"></span>
       <button class="mute inline" id="howTo" aria-label="How to play"><b class="q">?</b></button> <button class="mute inline" id="musicMenu"></button> <button class="mute inline" id="muteMenu"></button>
     </div>
-    <div class="homeMain">
-      <button class="me" id="wardrobeBtn"><canvas id="meCat" aria-hidden="true"></canvas><b id="meName"></b><small id="meBreed"></small><span class="ghost"><i data-icon="hanger"></i> Wardrobe</span></button>
-      <div class="maps" id="maps" role="group" aria-label="Pick a city"></div>
+    <div class="stage">
+      <button class="me" id="wardrobeBtn"><canvas id="meCat" aria-hidden="true"></canvas><span class="ghost"><i data-icon="hanger"></i> <b>Wardrobe</b></span><small><b id="meName"></b> <span id="meBreed"></span></small></button>
+      <div id="go">
+        <div class="top"><h2 id="cityName"></h2><span class="grow"></span><span id="cityStars" aria-hidden="true"></span></div>
+        <p id="cityBlurb"></p>
+        <div class="top"><div class="laps" id="laps" role="group" aria-label="Laps"></div><button class="big alt" id="play" aria-label="Play solo against bots">PLAY</button></div>
+      </div>
     </div>
-    <div class="row" style="justify-content:space-between"><p class="err" id="menuErr" role="alert"></p><span class="best" id="best"></span><span class="grow"></span><a class="best" href="privacy.html">Privacy</a><div class="laps" id="laps" role="group" aria-label="Laps"></div></div>
+    <div class="tour"><div class="maps" id="maps" role="group" aria-label="Pick a city"></div><div class="stops" id="stops" aria-hidden="true"></div></div>
     <div class="row playRow">
-      <button class="big alt" id="play"><i data-icon="bot"></i> Solo vs bots</button>
       <button class="big" id="quick"><i data-icon="bolt"></i> Quick play<small id="quickCity"></small></button>
       <button class="ghost" id="host">Race friends</button>
       <form id="joinForm">
         <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
         <button class="ghost">Join</button>
       </form>
+      <p class="err" id="menuErr" role="alert"></p><span class="grow"></span><span class="best" id="best"></span><a class="best" href="privacy.html">Privacy</a>
     </div>
   </div>
 </section>
@@ -295,7 +410,7 @@
   <div class="ward">
     <div class="top"><button class="mute inline" id="closeWardrobe" aria-label="Back"><i data-icon="back"></i></button><h1>Ward<span>robe</span></h1><span class="grow"></span><span class="pill" id="wardFish"></span></div>
     <div class="wardMain">
-      <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label><a class="best" href="privacy.html#names">Name rules</a></div>
+      <div class="me"><canvas id="wardCat" aria-hidden="true"></canvas><span id="trying" role="status"></span><label class="name">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Cat" spellcheck="false"></label><a class="best" href="privacy.html#names">Name rules</a></div>
       <div class="shop">
         <div class="laps" id="wardTabs" role="group" aria-label="Shop"><button data-tab="cat"><i data-icon="cat"></i> Cats</button><button data-tab="hat"><i data-icon="hat"></i> Hats</button><button data-tab="glasses"><i data-icon="glasses"></i> Glasses</button><button data-tab="collar"><i data-icon="collar"></i> Collars</button><button data-tab="back"><i data-icon="wings"></i> Back</button></div>
         <div class="items" id="cats" role="group" aria-label="Cats and outfits"></div>
@@ -321,22 +436,22 @@
       <h1>Room <span class="code" id="roomCode"></span></h1><span class="grow"></span>
       <button class="ghost" id="share"><i data-icon="share"></i> Share invite</button>
     </div>
-    <p class="sub" id="lobbyStatus" aria-live="polite"></p>
     <ul class="people" id="people" aria-label="Who's in"></ul>
     <div class="row"><div class="laps" id="lobbyMap" role="group" aria-label="City"></div><div class="laps" id="lobbyLaps" role="group" aria-label="Laps"></div></div>
     <div class="cats small" id="lobbyCats" role="group" aria-label="Pick your cat"></div>
-    <div class="row"><button class="big" id="startRace">Start race</button></div>
+    <div class="row foot"><p class="sub" id="lobbyStatus" aria-live="polite"></p><button class="big alt" id="startRace">Start race</button></div>
   </div>
 </section>
 
 <dialog id="player" aria-labelledby="playerName">
   <h1 id="playerName"></h1>
   <p class="sub">Block hides this player's typed name on this phone. Report also emails it to us, at app.priyesh@gmail.com.</p>
-  <div class="row"><button class="big" id="blockBtn">Block</button><a class="big alt" id="reportBtn">Report</a><button class="ghost" id="closePlayer">Cancel</button></div>
+  <div class="row"><button class="big" id="blockBtn">Block</button><a class="ghost" id="reportBtn">Report</a><button class="ghost" id="closePlayer">Cancel</button></div>
 </dialog>
 
 <section id="search" hidden aria-label="Quick play">
   <div class="panel" style="text-align:center; justify-items:center">
+    <canvas id="searchCat" style="width:180px;height:120px" aria-hidden="true"></canvas>
     <h1>Finding cats to race…</h1>
     <p class="sub" id="searchStatus" aria-live="polite">Connecting…</p>
     <button class="ghost" id="cancelSearch">Cancel</button>
@@ -348,7 +463,7 @@
     <h1 id="pauseTitle">Paused</h1>
     <p class="sub" id="pauseSub"></p>
     <div class="row" style="justify-content:center">
-      <button class="big" id="resume">Resume</button>
+      <button class="big alt" id="resume">Resume</button>
       <button class="ghost" id="restart"><i data-icon="restart"></i> Restart race</button>
       <button class="ghost" id="quit">Main menu</button>
     </div>
@@ -358,7 +473,13 @@
 <section id="guide" hidden aria-label="How to play">
   <div class="panel">
     <div class="top"><button class="mute inline" id="closeGuide" aria-label="Back"><i data-icon="back"></i></button><h1>How to <span>play</span></h1><span class="grow"></span><button class="ghost" id="openTutorial">Show me</button></div>
-    <p class="sub">JUMP for gaps and walls; <b>?</b> boxes give power-ups (better the further back you are); <i data-icon="fish"></i> fish buy outfits and cities. Keys: Space, Enter, Esc. <b><i data-icon="star"></i> Win stars in each city to open the next:</b> Winner, finish 1st · Troublemaker, 1 power-up lands a lap · Fish hunter, 6 fish in a lap. Your best race in a city counts.</p>
+    <p class="sub">Tap JUMP for gaps and walls. Grab <b>?</b> boxes for power-ups: the further back you are, the better. <span class="keys">Keys: Space, Enter, Esc.</span></p>
+    <ul class="goals" aria-label="Three stars to win in each city: your best race counts, and stars open the next city">
+      <li><i data-icon="star"></i><span><b>Winner</b>Finish 1st</span></li>
+      <li><i data-icon="star"></i><span><b>Troublemaker</b>1 power-up lands a lap</span></li>
+      <li><i data-icon="star"></i><span><b>Fish hunter</b>6 fish in a lap</span></li>
+      <li><i data-icon="unlock"></i><span><b>New cities</b>Open with stars or fish</span></li>
+    </ul>
     <ul class="tips" id="tips"></ul>
   </div>
 </section>
@@ -371,18 +492,17 @@
       <li><canvas aria-hidden="true"></canvas><p><b>Run through a box to get a power-up</b> Then tap the button on the right to use it.</p></li>
       <li><canvas aria-hidden="true"></canvas><p><b>Race to the front</b> Better places win more <i data-icon="fish"></i> fish, winning and tricks earn <i data-icon="star"></i> stars. Both unlock cities.</p></li>
     </ol>
-    <div class="top"><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"></span><button class="big" id="nextCard">Next</button></div>
+    <div class="top"><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"></span><button class="big alt" id="nextCard">Next</button></div>
   </div>
 </section>
 
 <section id="results" hidden aria-live="polite">
   <div class="panel">
-    <h1 id="resultTitle"></h1>
-    <p class="sub" id="resultSub"></p>
+    <div class="resHead"><div><h1 id="resultTitle"></h1><p class="sub" id="resultSub"></p></div><div class="reward" id="reward" role="status"></div></div>
     <div id="medal" aria-live="polite"></div>
-    <div class="reward" id="reward" role="status"></div>
     <div class="standingsRow"><canvas id="podium" role="img" aria-label="The podium: the first three cats home"></canvas><table id="standings"></table></div>
     <div class="row">
+      <button class="big alt" id="nextCity" hidden></button>
       <button class="big" id="again">Race again</button>
       <button class="ghost" id="toMenu"><i data-icon="home"></i> Main menu</button>
     </div>
