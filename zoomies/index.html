@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="lilita.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="version" content="3c86a59c4514"><!-- tools/stamp.mjs fills it in when publishing -->
+<meta name="version" content="53d65e3c5197"><!-- tools/stamp.mjs fills it in when publishing -->
 <title>Zoomies</title>
 <style>
   :root { --bg: #2a2150; --ink: #fff8ec; --muted: #c9bfe6; --accent: #ffd23f; --hot: #ff6b6b; --card: rgba(255,255,255,.08); }
@@ -260,7 +260,7 @@
 
   /* ---- The look: the city behind everything, and stickers on it: cream or bright, a dark outline, a lip underneath, like the cats. */
   @font-face { font-family: "Lilita One"; src: url(lilita.woff2) format("woff2"); font-display: swap; }
-  /* Colours, one job each: leaf = go (play, buy, next, start); sky = the other big action; sun = picked, or a reward; grape = getting
+  /* Colours, one job each: leaf = go (race, buy, next, start); sky = the other big action; sun = picked, or a reward; grape = getting
      around; paper = something to read or pick; mist = locked or resting. Space comes in 4, 8, 12, 16 and 24; corners are 16 (cards), 12 (in cards) or round. */
   :root { --line: #1d1530; --night: #140d2c; --paper: #fff6e3; --ink2: #5a4d7a; --mist: #dcd3ea; --grape: #4b3a8c; --sun: #ffd23f; --sun-lip: #e09a1f; --sun-pale: #ffe08a; --leaf: #6fe36b; --leaf-lip: #35ab46; --sky: #62c4f9; --sky-lip: #2b8fd0; --edge: 24px; --display: "Lilita One", ui-rounded, system-ui, sans-serif; font-synthesis: none; }
   #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -312,7 +312,7 @@
   #medal .name { font-size: 24px; color: var(--line); } #medal .name small { font: 14px ui-rounded, system-ui, sans-serif; color: var(--ink2); } #medal .star, #medal .star small { color: var(--line); } #medal .star.off small { color: var(--ink2); }
   #standings { border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; } #standings tr:last-child td { border-bottom: 0; } #standings td { border-color: rgba(29,21,48,.14); } tr.me td { color: var(--line); background: var(--sun); }
 
-  /* home: your cat in its city, the city's card with PLAY on it, the tour along the foot */
+  /* home: your cat in its city, the city's card with RACE on it, the tour along the foot */
   .home { grid-template-rows: auto minmax(0, 1fr) auto auto; max-height: none; width: 100%; max-width: 1180px; }
   .stage { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; min-height: 0; }
   .home .me { background: none; padding: 0; border-radius: 16px; align-content: end; gap: 0; min-width: 0; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
@@ -326,7 +326,7 @@
   .home .map .bar { display: none; } .home .map .lock .cost { font-size: 13px; } .home .map .lock .act { margin: 0; padding: 2px 10px 3px; font-size: 14px; }
   .home .map .lock > span:has(.act) .cost { top: 4px; right: 4px; padding: 0 6px; }
   #joinForm, .home #joinForm #code { flex: none; } #best { flex: 0 1 auto; }
-  .home .playRow .ghost, .home .playRow .big { font-size: 17px; padding: 8px 16px; } .home .playRow .big { padding: 4px 16px 8px; } #quick small { font: 12px/1.1 ui-rounded, system-ui, sans-serif; font-weight: 700; } #menuErr { font-size: 13px; }
+  .home .playRow .ghost { font-size: 17px; padding: 8px 16px; } .home #quick { padding: 4px 16px 6px; line-height: 1.1; } .tourLine { display: flex; align-items: center; gap: 12px; } .tourLine .stops { flex: 1; } #tourCount { font: 13px/1 var(--display); color: var(--sun); white-space: nowrap; } #quick small { font: 12px/1.1 ui-rounded, system-ui, sans-serif; font-weight: 700; } #menuErr { font-size: 13px; }
   @media (max-height: 500px) {
     #menu, #wardrobe, #lobby, #guide, #tutorial, #results { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
     #menu { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -334,7 +334,7 @@
     .home .maps { height: 84px; } #go { padding: 8px 12px 12px; gap: 2px; } #cityBlurb { font-size: 12.5px; } #play { font-size: 26px; padding: 8px 12px 10px; } #medal { padding: 4px 16px; } #medal .name { font-size: 20px; } .tips li, .goals li { padding: 4px 12px; gap: 8px; }
     .wardMain, .shop { gap: 8px; } .items .cat { padding: 2px 4px 4px; gap: 1px; } .items .cat canvas { height: 36px; object-fit: contain; } .items .act { font-size: 13px; line-height: 1.2; padding: 1px 12px 2px; margin: 0; }
   }
-  @media (max-width: 760px) { .home .playRow { gap: 6px; } .home .playRow .ghost, .home .playRow .big { font-size: 15px; padding-left: 10px; padding-right: 10px; } .home #code { width: 5.4em; } #go { width: 60%; } #play { font-size: 26px; } }
+  @media (max-width: 760px) { .home .playRow { gap: 6px; } .home .playRow .ghost { font-size: 15px; padding-left: 10px; padding-right: 10px; } .home #code { width: 5.4em; } #go { width: 60%; } #play { font-size: 26px; } }
   @media (min-width: 1000px) and (min-height: 640px) { .home .maps { height: 132px; } .home .me canvas { max-height: 210px; align-self: end; } }
 
   /* tablets and computers: the same screens, larger, instead of small in the middle (app.js paints their pictures sharper to match) */
@@ -382,7 +382,7 @@
     <div class="top">
       <h1 id="logo">Zoom<span>ies</span></h1>
       <form id="keyForm" hidden><input id="key" type="password" autocomplete="off" aria-label="Code" placeholder="code"></form><span class="grow"></span>
-      <span class="pill" id="starsPill"></span><span class="pill" id="fishPill"></span>
+      <span class="pill" id="fishPill"></span>
       <button class="mute inline" id="howTo" aria-label="How to play"><b class="q">?</b></button> <button class="mute inline" id="musicMenu"></button> <button class="mute inline" id="muteMenu"></button>
     </div>
     <div class="stage">
@@ -390,17 +390,17 @@
       <div id="go">
         <div class="top"><h2 id="cityName"></h2><span class="grow"></span><span id="cityStars" aria-hidden="true"></span></div>
         <p id="cityBlurb"></p>
-        <div class="top"><div class="laps" id="laps" role="group" aria-label="Laps"></div><button class="big alt" id="play" aria-label="Play solo against bots">PLAY</button></div>
+        <div class="top"><div class="laps" id="laps" role="group" aria-label="Laps"></div><button class="big alt" id="play" >RACE</button></div>
       </div>
     </div>
-    <div class="tour"><div class="maps" id="maps" role="group" aria-label="Pick a city"></div><div class="stops" id="stops" aria-hidden="true"></div></div>
+    <div class="tour"><div class="maps" id="maps" role="group" aria-label="Pick a city"></div><div class="tourLine"><span id="tourCount" role="img"></span><div class="stops" id="stops" aria-hidden="true"></div></div></div>
     <div class="row playRow">
-      <button class="big" id="quick"><i data-icon="bolt"></i> Quick play<small id="quickCity"></small></button>
       <button class="ghost" id="host">Race friends</button>
       <form id="joinForm">
         <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
         <button class="ghost">Join</button>
       </form>
+      <button class="ghost" id="quick">Race online<small id="quickCity"></small></button>
       <p class="err" id="menuErr" role="alert"></p><span class="grow"></span><span class="best" id="best"></span><a class="best" href="privacy.html">Privacy</a>
     </div>
   </div>
@@ -449,7 +449,7 @@
   <div class="row"><button class="big" id="blockBtn">Block</button><a class="ghost" id="reportBtn">Report</a><button class="ghost" id="closePlayer">Cancel</button></div>
 </dialog>
 
-<section id="search" hidden aria-label="Quick play">
+<section id="search" hidden aria-label="Race online">
   <div class="panel" style="text-align:center; justify-items:center">
     <canvas id="searchCat" style="width:180px;height:120px" aria-hidden="true"></canvas>
     <h1>Finding cats to race…</h1>
