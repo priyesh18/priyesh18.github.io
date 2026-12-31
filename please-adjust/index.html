@@ -5,18 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffd9a0">
 <meta name="robots" content="noindex">
+<meta name="description" content="One scooter. One wedding. The whole family. Can you get everyone there before the gate closes?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Please Adjust">
+<meta property="og:description" content="One scooter. One wedding. The whole family. Can you get everyone there before the gate closes?">
+<meta property="og:url" content="https://games.priyeshpatel.me/please-adjust/">
+<meta property="og:image" content="https://games.priyeshpatel.me/please-adjust/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A whole Indian family, a goat, a gas cylinder and a trunk piled on one painted scooter outside a wedding gate">
+<meta name="twitter:card" content="summary_large_image">
 <title>Please Adjust</title>
-<style>*{box-sizing:border-box}html,body{overscroll-behavior:none;background:#3b1426;height:100%;margin:0;overflow:hidden}body{color:#3b1426;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;font:16px/1.3 ui-rounded,-apple-system,system-ui,sans-serif}#game{width:100%;max-width:480px;height:100dvh;margin:0 auto;position:relative;overflow:hidden}canvas{touch-action:none;width:100%;height:100%;position:absolute;inset:0}.bar{left:16px;right:16px;bottom:max(20px, env(safe-area-inset-bottom));gap:14px;display:grid;position:absolute}#mute{color:#3b1426;cursor:pointer;background:#fff3d6;border:3px solid #3b1426;border-radius:50%;width:44px;height:44px;padding:8px;position:absolute;top:130px;right:10px}#mute.onPhoto{top:34px;right:30px}#mute path:not([fill]){fill:none;stroke:currentColor;stroke-width:2.2px;stroke-linecap:round}#mute svg{display:block}#mute[aria-pressed=true] .on,#mute[aria-pressed=false] .off{display:none}#mute:focus-visible{outline-offset:2px;outline:3px solid #2352b8}[hidden]{display:none!important}.sr{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}</style>
-  <script type="module" crossorigin src="./assets/index-Bcz7NKmw.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DoqLD8Rk.css">
+<style>*{box-sizing:border-box}html,body{overscroll-behavior:none;background:#3b1426;height:100%;margin:0;overflow:hidden}body{color:#3b1426;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;font:16px/1.3 ui-rounded,-apple-system,system-ui,sans-serif}#game{width:100%;max-width:480px;height:100dvh;margin:0 auto;position:relative;overflow:hidden}canvas{touch-action:none;width:100%;height:100%;position:absolute;inset:0}.bar{left:16px;right:16px;bottom:max(20px, env(safe-area-inset-bottom));gap:14px;display:grid;position:absolute}#mute{color:#3b1426;cursor:pointer;background:#fff3d6;border:3px solid #3b1426;border-radius:50%;width:44px;height:44px;padding:8px;position:absolute;top:130px;right:10px}#mute.onPhoto{top:34px;right:30px}#mute path:not([fill]){fill:none;stroke:currentColor;stroke-width:2.2px;stroke-linecap:round}#mute svg{display:block}#mute[aria-pressed=true] .on,#mute[aria-pressed=false] .off{display:none}#mute:focus-visible{outline-offset:2px;outline:3px solid #2352b8}#loading{text-align:center;background:linear-gradient(#ffb98a,#ffeccb);place-content:center;justify-items:center;gap:10px;padding:24px;display:grid;position:absolute;inset:0}#loading svg{width:120px}#loading .spin{transform-origin:50px 50px;animation:1.6s linear infinite spin}@keyframes spin{to{transform:rotate(360deg)}}#loading b{font-size:34px;font-weight:900}#loading p{margin:0;font-weight:600}[hidden]{display:none!important}.sr{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}</style>
+  <script type="module" crossorigin src="./assets/index-DcSQoWif.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-aOsT3Q6x.css">
 </head>
 <body>
 <div id="game">
   <canvas id="c"></canvas>
   <div class="bar" id="goBar" hidden><button id="go" class="painted big">HOLD TO GO</button></div>
   <div class="bar" id="endBar" hidden><button id="same" class="painted">Same pile, try again</button><button id="over" class="painted quiet">Start over</button></div>
-  <button id="mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16 9q2 3 0 6M18.5 6.5q4 5.500 0 11" /><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  <button id="mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11" /><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  <!-- shown at once, while the game (1.3 MB) downloads; main.js removes it -->
+  <div id="loading"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#3a3038" stroke="#3b1426" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="#fff3d6" stroke="#3b1426" stroke-width="4"/>
+    <g class="spin"><g><ellipse cx="66" cy="50" rx="10" ry="5.5" fill="#e5226e"/><ellipse cx="34" cy="50" rx="10" ry="5.5" fill="#e5226e"/></g><g transform="rotate(60 50 50)" fill="#ffb81c"><ellipse cx="66" cy="50" rx="10" ry="5.5"/><ellipse cx="34" cy="50" rx="10" ry="5.5"/></g><g transform="rotate(120 50 50)" fill="#3aa845"><ellipse cx="66" cy="50" rx="10" ry="5.5"/><ellipse cx="34" cy="50" rx="10" ry="5.5"/></g></g><circle cx="50" cy="50" r="7" fill="#0a9c94"/></svg>
+    <b>Please Adjust</b><p id="loadingSays" role="status">Making room for everyone…</p></div>
   <div class="sr" id="say" aria-live="polite"></div>
 </div>
+<script>
+  // A module that can't download reports it here, once: say so instead of spinning for ever.
+  addEventListener("error", (e) => { if (e.target.tagName === "SCRIPT") document.getElementById("loadingSays").innerHTML = 'It didn\'t load. <a href="">Try again</a>'; }, true);
+</script>
 </body>
 </html>
