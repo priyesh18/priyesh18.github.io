@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9a0">
+<meta name="robots" content="noindex">
+<title>Please Adjust</title>
+<style>*{box-sizing:border-box}html,body{overscroll-behavior:none;background:#3b1426;height:100%;margin:0;overflow:hidden}body{color:#3b1426;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;font:16px/1.3 ui-rounded,-apple-system,system-ui,sans-serif}#game{width:100%;max-width:480px;height:100dvh;margin:0 auto;position:relative;overflow:hidden}canvas{touch-action:none;width:100%;height:100%;position:absolute;inset:0}.bar{left:16px;right:16px;bottom:max(20px, env(safe-area-inset-bottom));gap:14px;display:grid;position:absolute}#mute{color:#3b1426;cursor:pointer;background:#fff3d6;border:3px solid #3b1426;border-radius:50%;width:44px;height:44px;padding:8px;position:absolute;top:130px;right:10px}#mute.onPhoto{top:34px;right:30px}#mute path:not([fill]){fill:none;stroke:currentColor;stroke-width:2.2px;stroke-linecap:round}#mute svg{display:block}#mute[aria-pressed=true] .on,#mute[aria-pressed=false] .off{display:none}#mute:focus-visible{outline-offset:2px;outline:3px solid #2352b8}[hidden]{display:none!important}.sr{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}</style>
+  <script type="module" crossorigin src="./assets/index-Bcz7NKmw.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DoqLD8Rk.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="c"></canvas>
+  <div class="bar" id="goBar" hidden><button id="go" class="painted big">HOLD TO GO</button></div>
+  <div class="bar" id="endBar" hidden><button id="same" class="painted">Same pile, try again</button><button id="over" class="painted quiet">Start over</button></div>
+  <button id="mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16 9q2 3 0 6M18.5 6.5q4 5.500 0 11" /><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  <div class="sr" id="say" aria-live="polite"></div>
+</div>
+</body>
+</html>
